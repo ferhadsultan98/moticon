@@ -1,42 +1,31 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function Info({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g
-        style={{ originX: "12px", originY: "12px" }}
-        initial="rest"
-        whileTap={reduced ? undefined : "tilt"}
-        variants={{
-          rest: { rotate: 0, scale: 1 },
-          tilt: { rotate: [0, -10, 0], scale: [1, 1.08, 1], transition: { duration: 0.35, ease: "easeOut" } },
-        }}
-      >
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <circle cx="12" cy="12" r="10" />
-        <path d="M12 16v-4" />
-        <path d="M12 8h.01" />
-      </motion.g>
-    </svg>
-  );
-}
+export const Info = /* @__PURE__ */ createIcon(
+  "Info",
+  [
+    ["circle", { cx: "12", cy: "12", r: "10" }],
+    ["path", { d: "M12 16v-4" }],
+    ["path", { d: "M12 8h.01" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      {
+        nodes: [2],
+        origin: [12, 8],
+        to: { scale: [1, 0.5, 2.28, 0.77, 1.077, 1] },
+        duration: 0.45,
+      },
+      {
+        nodes: [1],
+        to: { pathLength: [0, 1], opacity: [0, 1] },
+        duration: 0.4,
+        ease: [0.65, 0, 0.35, 1],
+        delay: 0.1,
+        values: { opacity: { duration: 0.1, ease: "linear" } },
+      },
+    ],
+  }
+);

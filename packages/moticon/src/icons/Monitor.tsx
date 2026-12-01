@@ -1,44 +1,24 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function Monitor({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g initial="rest" whileHover={reduced ? undefined : "on"}>
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <motion.rect
-          variants={{
-            rest: { opacity: 1 },
-            on: { opacity: [0.4, 1], transition: { duration: 0.3, ease: "easeOut" } },
-          }}
-          width="20"
-          height="14"
-          x="2"
-          y="3"
-          rx="2"
-        />
-        <line x1="8" x2="16" y1="21" y2="21" />
-        <line x1="12" x2="12" y1="17" y2="21" />
-      </motion.g>
-    </svg>
-  );
-}
+export const Monitor = /* @__PURE__ */ createIcon(
+  "Monitor",
+  [
+    ["rect", { rx: "2", x: "2", y: "3", width: "20", height: "14" }],
+    ["line", { x1: "8", y1: "21", x2: "16", y2: "21" }],
+    ["line", { x1: "12", y1: "17", x2: "12", y2: "21" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      {
+        nodes: [0],
+        origin: [12, 10],
+        to: { scale: [1, 0.975, 1.072, 0.982, 1.007, 1] },
+        duration: 0.6,
+      },
+      { nodes: [0], to: { opacity: [1, 0.4, 1] }, duration: 0.5 },
+    ],
+  }
+);

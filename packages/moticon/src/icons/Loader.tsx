@@ -1,47 +1,37 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function Loader({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g
-        style={{ originX: "12px", originY: "12px" }}
-        initial="rest"
-        whileHover={reduced ? undefined : "spin"}
-        variants={{
-          rest: { rotate: 0 },
-          spin: { rotate: 360, transition: { duration: 0.8, ease: "linear", repeat: Infinity } },
-        }}
-      >
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <path d="M12 2v4" />
-        <path d="m16.2 7.8 2.9-2.9" />
-        <path d="M18 12h4" />
-        <path d="m16.2 16.2 2.9 2.9" />
-        <path d="M12 18v4" />
-        <path d="m4.9 19.1 2.9-2.9" />
-        <path d="M2 12h4" />
-        <path d="m4.9 4.9 2.9 2.9" />
-      </motion.g>
-    </svg>
-  );
-}
+export const Loader = /* @__PURE__ */ createIcon(
+  "Loader",
+  [
+    ["path", { d: "M12 2v4" }],
+    ["path", { d: "m16.2 7.8 2.9-2.9" }],
+    ["path", { d: "M18 12h4" }],
+    ["path", { d: "m16.2 16.2 2.9 2.9" }],
+    ["path", { d: "M12 18v4" }],
+    ["path", { d: "m4.9 19.1 2.9-2.9" }],
+    ["path", { d: "M2 12h4" }],
+    ["path", { d: "m4.9 4.9 2.9 2.9" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      {
+        nodes: "all",
+        origin: [12, 12],
+        to: { rotate: [0, -3.6, 47.7, 44.1, 45] },
+        duration: 0.8,
+        times: [0, 0.18, 0.7, 0.86, 1],
+      },
+      { nodes: [0], to: { opacity: [1, 0.15, 1] }, duration: 0.45, delay: 0 },
+      { nodes: [1], to: { opacity: [1, 0.15, 1] }, duration: 0.45, delay: 0.05 },
+      { nodes: [2], to: { opacity: [1, 0.15, 1] }, duration: 0.45, delay: 0.1 },
+      { nodes: [3], to: { opacity: [1, 0.15, 1] }, duration: 0.45, delay: 0.15 },
+      { nodes: [4], to: { opacity: [1, 0.15, 1] }, duration: 0.45, delay: 0.2 },
+      { nodes: [5], to: { opacity: [1, 0.15, 1] }, duration: 0.45, delay: 0.25 },
+      { nodes: [6], to: { opacity: [1, 0.15, 1] }, duration: 0.45, delay: 0.3 },
+      { nodes: [7], to: { opacity: [1, 0.15, 1] }, duration: 0.45, delay: 0.35 },
+    ],
+  }
+);

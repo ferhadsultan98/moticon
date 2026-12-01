@@ -1,44 +1,33 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function Package2({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g initial="rest" whileHover={reduced ? undefined : "unpack"}>
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <path
-          fill="transparent"
-          d="M16.76 3a2 2 0 0 1 1.8 1.1l2.23 4.479a2 2 0 0 1 .21.891V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.472a2 2 0 0 1 .211-.894L5.45 4.1A2 2 0 0 1 7.24 3z"
-        />
-        <path d="M3.054 9.013h17.893" />
-        <motion.path
-          style={{ originX: "12px", originY: "3px" }}
-          variants={{
-            rest: { scaleY: 1 },
-            unpack: { scaleY: [1, 0.3, 1], transition: { duration: 0.4, ease: "easeOut" } },
-          }}
-          d="M12 3v6"
-        />
-      </motion.g>
-    </svg>
-  );
-}
+export const Package2 = /* @__PURE__ */ createIcon(
+  "Package2",
+  [
+    [
+      "path",
+      {
+        d: "M16.76 3a2 2 0 0 1 1.8 1.1l2.23 4.479a2 2 0 0 1 .21.891V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9.472a2 2 0 0 1 .211-.894L5.45 4.1A2 2 0 0 1 7.24 3z",
+      },
+    ],
+    ["path", { d: "M3.054 9.013h17.893" }],
+    ["path", { d: "M12 3v6" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      {
+        nodes: "all",
+        origin: [12, 22],
+        to: {
+          y: [0, 0.6, -3.4, 0, -0.6, 0],
+          scaleY: [1, 0.86, 1.08, 0.9, 1.03, 1],
+          scaleX: [1, 1.1, 0.95, 1.08, 0.99, 1],
+        },
+        duration: 0.75,
+        times: [0, 0.14, 0.42, 0.66, 0.82, 1],
+      },
+    ],
+  }
+);

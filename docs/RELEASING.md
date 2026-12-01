@@ -155,9 +155,9 @@ the deferred CLI's — so nothing can publish against an incompatible
 ## `moticon` CLI — DEFERRED (not in the first launch)
 
 > **Status:** the CLI is **not** part of the initial release. `packages/cli`'s
-> `add` command copies from `@moticon/react`'s bare `src/icons` geometry, not
-> the enhanced `src/enhanced` motion layer — so `moticon add Bell` produces a
-> Bell that does not ring. Fixing it means porting the CLI to the shared
+> `add` command copies a single `src/icons` file, but every icon needs the
+> `src/core` runtime next to it — so `moticon add Bell` produces a Bell that
+> does not build on its own. Fixing it means porting the CLI to the shared
 > `packages/moticon/scripts/lib/icon-source.mjs` transform + a build-time icon
 > artifact, the same work done for `@moticon/mcp` in step 7. Until that lands:
 >

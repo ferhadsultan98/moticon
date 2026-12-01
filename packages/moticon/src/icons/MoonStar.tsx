@@ -1,51 +1,30 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function MoonStar({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g initial="rest" whileHover={reduced ? undefined : "twinkle"}>
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <path
-          fill="transparent"
-          d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"
-        />
-        <motion.path
-          style={{ originX: "20px", originY: "5px" }}
-          variants={{
-            rest: { scale: 1 },
-            twinkle: { scale: [1, 1.4, 1], transition: { duration: 0.5, ease: "easeOut" } },
-          }}
-          d="M18 5h4"
-        />
-        <motion.path
-          style={{ originX: "20px", originY: "5px" }}
-          variants={{
-            rest: { scale: 1 },
-            twinkle: { scale: [1, 1.4, 1], transition: { duration: 0.5, ease: "easeOut" } },
-          }}
-          d="M20 3v4"
-        />
-      </motion.g>
-    </svg>
-  );
-}
+export const MoonStar = /* @__PURE__ */ createIcon(
+  "MoonStar",
+  [
+    [
+      "path",
+      {
+        d: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401",
+      },
+    ],
+    ["path", { d: "M18 5h4" }],
+    ["path", { d: "M20 3v4" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      { nodes: [0], origin: [12, 12], to: { rotate: [0, 3.3, -15, 4.2, -1.5, 0] }, duration: 1 },
+      {
+        nodes: [1, 2],
+        origin: [20, 5],
+        to: { scale: [1, 0.64, 1.8, 0.856, 1.048, 1] },
+        duration: 0.55,
+        delay: 0.2,
+      },
+    ],
+  }
+);

@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  React &nbsp;·&nbsp; TypeScript &nbsp;·&nbsp; Motion &nbsp;·&nbsp; tree-shakeable &nbsp;·&nbsp; Next.js App Router compatible &nbsp;·&nbsp; reduced-motion aware &nbsp;·&nbsp; MIT
+  React &nbsp;·&nbsp; TypeScript &nbsp;·&nbsp; Motion &nbsp;·&nbsp; 3D &nbsp;·&nbsp; tree-shakeable &nbsp;·&nbsp; Next.js App Router compatible &nbsp;·&nbsp; reduced-motion aware &nbsp;·&nbsp; MIT
 </p>
 
 <p align="center">
@@ -46,12 +46,16 @@ npm install @moticon/react motion
 import { Bell } from "@moticon/react";
 
 export function Notification() {
-  return <Bell size={24} />;
+  return (
+    <button>
+      <Bell size={20} /> Notifications
+    </button>
+  );
 }
 ```
 
-Every icon is a named export. The animation runs on hover or tap automatically —
-no provider to mount, no stylesheet to import.
+Every icon is a named export. It plays when someone hovers, focuses or taps the
+button or link it sits in — no provider to mount, no stylesheet to import.
 
 ## Why moticon
 
@@ -93,7 +97,11 @@ preset.
 
 ## Core features
 
-- **React 18 / 19** — plain components, `size` / `color` / `strokeWidth` props
+- **React 18 / 19** — plain components that play from the control around them
+  (hover, keyboard focus, tap), with `trigger`, `animate`, `loop`, `speed`,
+  `value` and `playOnView` props and a `start()` / `stop()` ref
+- **3D** — every icon also as a glossy three.js shape from `@moticon/react/3d`,
+  with PNG and GLB export
 - **TypeScript** — every icon shares one typed `MoticonIconProps` shape, types
   shipped in the package
 - **Motion** — built on [motion](https://motion.dev) (Framer Motion); it's a
@@ -112,22 +120,52 @@ preset.
 
 ```ts
 interface MoticonIconProps {
-  size?: number;        // px — default 24
-  color?: string;       // any CSS color — default "currentColor"
-  strokeWidth?: number; // default 2
-  className?: string;   // forwarded to the root <svg>
+  size?: number | string;             // default 24
+  color?: string;                     // any CSS color — default "currentColor"
+  strokeWidth?: number | string;      // default 2
+  trigger?: "auto" | "self" | "none"; // default "auto" — see Triggers
+  animate?: boolean;                  // play while true, whatever the pointer does
+  loop?: boolean;                     // keep repeating while active
+  speed?: number;                     // 2 = twice as fast — default 1
+  value?: number;                     // 0..1 level on Wifi, Signal, Volume2, Battery, BatteryFull, Gauge
+  playOnView?: boolean | "always";    // play when scrolled into view
+  className?: string;                 // plus any other SVG attribute
 }
 ```
 
-All props are optional. `className` is forwarded to the SVG, so Tailwind
-utilities for color, size and transitions all work.
+All props are optional. `className` and any other SVG attribute are forwarded
+to the SVG, so Tailwind utilities for color, size and transitions all work.
 
 ## Triggers
 
-Each icon is authored with the trigger that fits its motion — hover icons replay
-on pointer-enter, tap icons play on press. Both remain keyboard-operable inside a
-real `<button>`. An icon's exact trigger and mechanic are in its
-[detail page](https://moticon-web.vercel.app/icons/Bell) and in the registry.
+An icon plays when someone points at, focuses or taps the control it sits in:
+the nearest link, button, label, summary, element with a button-like role, or
+any element marked `data-moticon-trigger`. Without one, it reacts to itself.
+`trigger="self"` listens to the icon only; `trigger="none"` never plays on its
+own, for icons you drive from state:
+
+```tsx
+<RefreshCw trigger="none" animate={isSyncing} loop />
+```
+
+Most icons play once and land at rest, even if the pointer leaves halfway;
+arrows, chevrons and toggles lean into a pose while active.
+
+## 3D
+
+```bash
+npm install @moticon/react motion three
+```
+
+```tsx
+import { Bell } from "@moticon/react/3d";
+
+<Bell size={120} />
+```
+
+The same 343 icons as glossy, lit shapes with the same motion. Only code that
+imports from `@moticon/react/3d` loads three.js. `render3DImage` and
+`export3DModel` turn any of them into a transparent PNG or a GLB model.
 
 ## Next.js
 
@@ -243,9 +281,11 @@ this merged result rather than inventing capability data of its own.
 An npm workspaces monorepo — one source of truth, several consumers.
 
 ```
-packages/moticon    @moticon/react on npm. Icon components, each paired with a
-                     per-icon JSON metadata file (src/icons/Bell.tsx +
-                     src/icons/Bell.json), plus src/capabilities.json.
+packages/moticon    @moticon/react on npm. One file per icon (its SVG nodes and
+                     motion parts, src/icons/Bell.tsx) paired with its JSON
+                     metadata (src/icons/Bell.json), the createIcon runtime
+                     (src/core), the 3D renderer (src/three) and
+                     src/capabilities.json.
 
 packages/cli         The `moticon` CLI — copies component source into a
                      project. Reads the catalog straight from @moticon/react.

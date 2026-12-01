@@ -1,68 +1,29 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function Landmark({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g initial="rest" whileHover={reduced ? undefined : "stand"}>
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <path
-          fill="transparent"
-          d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"
-        />
-        <path d="M3 22h18" />
-        <motion.path
-          variants={{
-            rest: { scaleY: 1 },
-            stand: { scaleY: [0, 1], transition: { duration: 0.35, ease: "easeOut", delay: 0 } },
-          }}
-          style={{ originX: "6px", originY: "18px" }}
-          d="M6 18v-7"
-        />
-        <motion.path
-          variants={{
-            rest: { scaleY: 1 },
-            stand: { scaleY: [0, 1], transition: { duration: 0.35, ease: "easeOut", delay: 0.06 } },
-          }}
-          style={{ originX: "10px", originY: "18px" }}
-          d="M10 18v-7"
-        />
-        <motion.path
-          variants={{
-            rest: { scaleY: 1 },
-            stand: { scaleY: [0, 1], transition: { duration: 0.35, ease: "easeOut", delay: 0.12 } },
-          }}
-          style={{ originX: "14px", originY: "18px" }}
-          d="M14 18v-7"
-        />
-        <motion.path
-          variants={{
-            rest: { scaleY: 1 },
-            stand: { scaleY: [0, 1], transition: { duration: 0.35, ease: "easeOut", delay: 0.18 } },
-          }}
-          style={{ originX: "18px", originY: "18px" }}
-          d="M18 18v-7"
-        />
-      </motion.g>
-    </svg>
-  );
-}
+export const Landmark = /* @__PURE__ */ createIcon(
+  "Landmark",
+  [
+    [
+      "path",
+      {
+        d: "M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z",
+      },
+    ],
+    ["path", { d: "M3 22h18" }],
+    ["path", { d: "M6 18v-7" }],
+    ["path", { d: "M10 18v-7" }],
+    ["path", { d: "M14 18v-7" }],
+    ["path", { d: "M18 18v-7" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      { nodes: [2], to: { y: [0, 0.352, -1.6, 0.448, -0.16, 0] }, duration: 0.45, delay: 0 },
+      { nodes: [3], to: { y: [0, 0.352, -1.6, 0.448, -0.16, 0] }, duration: 0.45, delay: 0.07 },
+      { nodes: [4], to: { y: [0, 0.352, -1.6, 0.448, -0.16, 0] }, duration: 0.45, delay: 0.14 },
+      { nodes: [5], to: { y: [0, 0.352, -1.6, 0.448, -0.16, 0] }, duration: 0.45, delay: 0.21 },
+    ],
+  }
+);

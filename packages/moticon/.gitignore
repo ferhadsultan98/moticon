@@ -22,3 +22,6 @@ playground.html
 src/moticon_20_benchmark_v2/
 src/moticon_20_benchmark_v3/
 src/icons.zip
+
+# generated from src/icons/*.json by scripts/generate-3d.mjs
+src/three/icons.ts

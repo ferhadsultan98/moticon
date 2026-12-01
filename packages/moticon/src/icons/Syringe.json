@@ -15,9 +15,9 @@
   "aliases": [],
   "deprecated": false,
   "motion": {
-    "trigger": "tap",
+    "trigger": "hover",
     "mechanic": "inject",
-    "duration": 0.4,
+    "duration": 0.6,
     "ease": "easeInOut",
     "stiffness": null
   }

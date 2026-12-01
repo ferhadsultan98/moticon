@@ -104,7 +104,7 @@ test("get_icon omits source unless asked", async () => {
       params: { name: "get_icon", arguments: { name: "Bell", includeSource: true } },
     },
   ]);
-  assert.match(withSrc.find((m) => m.id === 2).result.structuredContent.source, /export function Bell/);
+  assert.match(withSrc.find((m) => m.id === 2).result.structuredContent.source, /export const Bell/);
 });
 
 test("add_icon rejects a subdir that escapes the workspace root", async () => {

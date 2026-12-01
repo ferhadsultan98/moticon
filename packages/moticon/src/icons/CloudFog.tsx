@@ -1,46 +1,19 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function CloudFog({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g initial="rest" whileHover={reduced ? undefined : "roll"}>
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
-        <motion.path
-          variants={{
-            rest: { x: 0 },
-            roll: { x: [0, 3, 0], transition: { duration: 0.7, ease: "easeInOut" } },
-          }}
-          d="M16 17H7"
-        />
-        <motion.path
-          variants={{
-            rest: { x: 0 },
-            roll: { x: [0, -3, 0], transition: { duration: 0.7, ease: "easeInOut", delay: 0.1 } },
-          }}
-          d="M17 21H9"
-        />
-      </motion.g>
-    </svg>
-  );
-}
+export const CloudFog = /* @__PURE__ */ createIcon(
+  "CloudFog",
+  [
+    ["path", { d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" }],
+    ["path", { d: "M16 17H7" }],
+    ["path", { d: "M17 21H9" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      { nodes: [1], to: { x: [0, -0.528, 2.4, -0.672, 0.24, 0] }, duration: 1 },
+      { nodes: [2], to: { x: [0, 0.528, -2.4, 0.672, -0.24, 0] }, duration: 1 },
+    ],
+  }
+);

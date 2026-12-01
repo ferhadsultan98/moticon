@@ -2,20 +2,23 @@
  * Shared icon-source utilities.
  *
  * Source of truth for the animated component layer is
- *   packages/moticon/src/enhanced/*.tsx
+ *   packages/moticon/src/icons/*.tsx   one icon each: SVG nodes + motion parts
+ *   packages/moticon/src/core/*        createIcon, the runtime that plays them
  * — the exact files @moticon/react publishes. Two consumers turn those files
  * into stand-alone components a project can vendor:
  *
  *   - apps/site/scripts/build-registry.mjs   (the shadcn registry)
  *   - packages/mcp                           (the `add_icon` MCP tool)
  *
- * Both need the same three transforms, so they live here once instead of being
+ * Both need the same transforms, so they live here once instead of being
  * copy-pasted (and drifting) in each place:
  *
- *   inlinePropsType(src)      strip the `../icons/types` import, inline the
- *                             MoticonIconProps interface
- *   rewriteHelperImport(src)  point `./createEnhancedIcon` at a consumer path
+ *   helperSource(core)        bundle src/core into one vendorable file
+ *                             (`moticon-motion.tsx`)
+ *   rewriteHelperImport(src)  point an icon's `../core/createIcon` import at
+ *                             a consumer path
  *   usesHelper(src)           does this icon need the shared helper at all
+ *   inlinePropsType(src)      for older sources that import the props type
  *
  * Plus deterministic name helpers (slug / normalize / nearest) used by search
  * and by the registry slug map.
@@ -24,7 +27,7 @@
  * build script or from server runtime code.
  */
 
-/** The inlined form of packages/moticon/src/icons/types.ts. */
+/** The props type older sources inlined in place of a `../icons/types` import. */
 export const PROPS_TYPE = `interface MoticonIconProps {
   size?: number;
   color?: string;
@@ -38,9 +41,9 @@ export const DEFAULT_HELPER_IMPORT = "@/lib/moticon-motion";
 const TYPES_IMPORT_RE =
   /^import\s+type\s+\{\s*MoticonIconProps\s*\}\s+from\s+["'](?:\.\/types|\.\.\/icons\/types)["'];?\s*$/m;
 
-const HELPER_IMPORT_RE = /from\s+["']\.\/createEnhancedIcon["']/;
+const HELPER_IMPORT_RE = /from\s+["']\.\.\/core\/createIcon["']/;
 
-/** Does this enhanced source depend on the shared createEnhancedIcon helper? */
+/** Does this icon source depend on the shared runtime (createIcon)? */
 export function usesHelper(source) {
   return HELPER_IMPORT_RE.test(source);
 }
@@ -57,7 +60,7 @@ export function inlinePropsType(source) {
 }
 
 /**
- * Point the `./createEnhancedIcon` import at `specifier` (default
+ * Point the `../core/createIcon` import at `specifier` (default
  * `@/lib/moticon-motion`). No-op for self-contained icons. shadcn rewrites a
  * `@/lib/...` specifier to the consumer's own alias on install; the MCP writer
  * passes the concrete relative path it just wrote the helper to.
@@ -76,9 +79,32 @@ export function toStandaloneSource(source, { helperImport = DEFAULT_HELPER_IMPOR
   return out;
 }
 
-/** The helper file itself, props-type inlined. */
-export function helperSource(rawCreateEnhancedIcon) {
-  return inlinePropsType(rawCreateEnhancedIcon);
+/**
+ * The helper file itself: src/core (trigger, types, createIcon) as one module,
+ * with the imports between those three files removed. Pass the raw sources.
+ */
+export function helperSource({ trigger, types, createIcon }) {
+  const strip = (src) =>
+    src
+      .replace(/^"use client";\s*/m, "")
+      // imports between core files (single- or multi-line) are dropped
+      .replace(/^import\s+(?:type\s+)?(?:\{[^}]*\}|[\w*\s]+)\s+from\s+["']\.\/[^"']+["'];?[ \t]*$/gm, "")
+      .trim();
+  // Hoist the remaining (package) imports above the code.
+  const IMPORT_RE = /^import\s[^;]*?from\s+["'][^"']+["'];?[ \t]*$/gm;
+  const bodies = [trigger, types, createIcon].map(strip);
+  const imports = bodies.flatMap((b) => b.match(IMPORT_RE) ?? []);
+  const code = bodies.map((b) => b.replace(IMPORT_RE, "").replace(/^\s+/, "").trim());
+  return [
+    '"use client";',
+    "",
+    "// moticon-motion: the runtime that plays moticon icons (createIcon + types).",
+    "// Vendored from @moticon/react; every icon file imports createIcon from here.",
+    "",
+    ...imports,
+    "",
+    ...code.flatMap((c) => [c, ""]),
+  ].join("\n");
 }
 
 /**

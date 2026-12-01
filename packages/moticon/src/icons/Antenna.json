@@ -15,9 +15,9 @@
   "deprecated": false,
   "motion": {
     "trigger": "hover",
-    "mechanic": "receive",
-    "duration": 0.2,
-    "ease": null,
+    "mechanic": "signal",
+    "duration": 0.71,
+    "ease": "easeInOut",
     "stiffness": null
   }
 }

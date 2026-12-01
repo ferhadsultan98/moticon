@@ -14,10 +14,10 @@
   "aliases": [],
   "deprecated": false,
   "motion": {
-    "trigger": "tap",
-    "mechanic": "play",
-    "duration": 0.35,
-    "ease": "easeOut",
+    "trigger": "hover",
+    "mechanic": "press",
+    "duration": 0.5,
+    "ease": "easeInOut",
     "stiffness": null
   }
 }

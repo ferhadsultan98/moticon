@@ -1,60 +1,53 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function Radio({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g initial="rest" whileHover={reduced ? undefined : "broadcast"}>
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <circle cx="12" cy="12" r="2" />
-        <motion.path
-          variants={{
-            rest: { opacity: 1 },
-            broadcast: { opacity: [0.3, 1], transition: { duration: 0.25, delay: 0 } },
-          }}
-          d="M16.247 7.761a6 6 0 0 1 0 8.478"
-        />
-        <motion.path
-          variants={{
-            rest: { opacity: 1 },
-            broadcast: { opacity: [0.3, 1], transition: { duration: 0.25, delay: 0.1 } },
-          }}
-          d="M19.075 4.933a10 10 0 0 1 0 14.134"
-        />
-        <motion.path
-          variants={{
-            rest: { opacity: 1 },
-            broadcast: { opacity: [0.3, 1], transition: { duration: 0.25, delay: 0.1 } },
-          }}
-          d="M4.925 19.067a10 10 0 0 1 0-14.134"
-        />
-        <motion.path
-          variants={{
-            rest: { opacity: 1 },
-            broadcast: { opacity: [0.3, 1], transition: { duration: 0.25, delay: 0 } },
-          }}
-          d="M7.753 16.239a6 6 0 0 1 0-8.478"
-        />
-      </motion.g>
-    </svg>
-  );
-}
+export const Radio = /* @__PURE__ */ createIcon(
+  "Radio",
+  [
+    ["circle", { cx: "12", cy: "12", r: "2" }],
+    ["path", { d: "M16.247 7.761a6 6 0 0 1 0 8.478" }],
+    ["path", { d: "M19.075 4.933a10 10 0 0 1 0 14.134" }],
+    ["path", { d: "M4.925 19.067a10 10 0 0 1 0-14.134" }],
+    ["path", { d: "M7.753 16.239a6 6 0 0 1 0-8.478" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      {
+        nodes: [0],
+        origin: [12, 12],
+        to: { scale: [1, 0.874, 1.36, 0.91, 1.036, 1] },
+        duration: 0.6,
+      },
+      {
+        nodes: [1],
+        origin: [12, 12],
+        to: { opacity: [1, 0.1, 1], scale: [1, 1.079, 0.64, 1.101, 0.964, 1] },
+        duration: 0.55,
+        delay: 0,
+      },
+      {
+        nodes: [4],
+        origin: [12, 12],
+        to: { opacity: [1, 0.1, 1], scale: [1, 1.079, 0.64, 1.101, 0.964, 1] },
+        duration: 0.55,
+        delay: 0.09,
+      },
+      {
+        nodes: [2],
+        origin: [12, 12],
+        to: { opacity: [1, 0.1, 1], scale: [1, 1.079, 0.64, 1.101, 0.964, 1] },
+        duration: 0.55,
+        delay: 0.15,
+      },
+      {
+        nodes: [3],
+        origin: [12, 12],
+        to: { opacity: [1, 0.1, 1], scale: [1, 1.079, 0.64, 1.101, 0.964, 1] },
+        duration: 0.55,
+        delay: 0.15,
+      },
+    ],
+  }
+);

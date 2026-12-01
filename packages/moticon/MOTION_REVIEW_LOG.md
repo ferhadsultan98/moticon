@@ -1,5 +1,9 @@
 # Moticon Manual Motion Review
 
+> **Archived.** This ledger reviewed the "enhanced" layer from the 0.2 previews,
+> which 0.2.0 replaced with the `createIcon` motion set (see
+> `MOTION_DESIGN_STANDARD.md`). Kept for history.
+
 This is the human-review ledger for the 343-icon enhanced set. An icon is marked **signature** only after its SVG has been read, its mechanic has been redesigned around its own parts, and the rendered result has been replayed in isolation. Generated source auditing alone does not qualify.
 
 ## Batch 01 — hand-authored and visually accepted

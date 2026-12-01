@@ -17,7 +17,7 @@
   "motion": {
     "trigger": "hover",
     "mechanic": "drive",
-    "duration": 0.4,
+    "duration": 0.8,
     "ease": "easeInOut",
     "stiffness": null
   }

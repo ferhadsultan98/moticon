@@ -7,7 +7,7 @@ export function toStandaloneSource(
   source: string,
   opts?: { helperImport?: string },
 ): string;
-export function helperSource(rawCreateEnhancedIcon: string): string;
+export function helperSource(core: { trigger: string; types: string; createIcon: string }): string;
 export function slugify(name: string): string;
 export function humanize(name: string): string;
 export function normalizeName(input: string): string;

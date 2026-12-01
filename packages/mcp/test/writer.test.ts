@@ -17,18 +17,20 @@ const opts = (root: string, over = false) => ({
   overwrite: over,
 });
 
-test("self-contained icon: one file, no helper, aliased import", () => {
+test("every icon ships with the shared runtime: icon + helper, aliased import", () => {
   const root = tmp();
   const res = writeIcon(getIcon("Bell")!, opts(root));
   assert.ok(!("error" in res));
   if ("error" in res) return;
-  assert.equal(res.files.length, 1);
-  assert.equal(res.files[0].status, "written");
+  assert.equal(res.files.length, 2);
+  assert.ok(res.files.every((f) => f.status === "written"));
   assert.equal(res.importPath, "@/components/moticon/Bell");
   const src = readFileSync(join(root, "components/moticon/Bell.tsx"), "utf-8");
-  assert.ok(src.includes("interface MoticonIconProps"));
-  assert.ok(!src.includes("../icons/types"));
-  assert.ok(!existsSync(join(root, "lib/moticon-motion.tsx")));
+  assert.ok(!src.includes("../core/createIcon"));
+  assert.ok(/from "\.\.\/\.\.\/lib\/moticon-motion"/.test(src));
+  const helper = readFileSync(join(root, "lib/moticon-motion.tsx"), "utf-8");
+  assert.ok(helper.includes("export function createIcon"));
+  assert.ok(helper.includes("interface MoticonIconProps"));
 });
 
 test("helper-based icon: writes helper + rewrites import to a relative path", () => {
@@ -39,7 +41,7 @@ test("helper-based icon: writes helper + rewrites import to a relative path", ()
   assert.equal(res.files.length, 2);
   assert.ok(existsSync(join(root, "lib/moticon-motion.tsx")));
   const src = readFileSync(join(root, "components/moticon/Accessibility.tsx"), "utf-8");
-  assert.ok(!src.includes("./createEnhancedIcon"));
+  assert.ok(!src.includes("../core/createIcon"));
   assert.ok(/from "\.\.\/\.\.\/lib\/moticon-motion"/.test(src));
 });
 
@@ -74,7 +76,7 @@ test("overwrite: true replaces an existing file", () => {
   const res = writeIcon(getIcon("Bell")!, opts(root, true));
   assert.ok(!("error" in res));
   const src = readFileSync(join(root, "components/moticon/Bell.tsx"), "utf-8");
-  assert.ok(src.includes("export function Bell"));
+  assert.ok(src.includes("export const Bell"));
 });
 
 test("existing identical helper is left untouched, reported unchanged", () => {

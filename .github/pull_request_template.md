@@ -20,11 +20,11 @@ doesn't.
 
 - [ ] Only source-of-truth files edited (`src/icons/*.tsx`, `src/icons/*.json`,
       `src/capabilities.json`) — no generated files (`index.ts`, `registry.ts`,
-      `enhanced/`, `playground-icons/`) hand-edited
+      `three/icons.ts`) hand-edited
 - [ ] The animation models the object's real physical motion — not a generic
       scale / rotate / fade preset
-- [ ] `useReducedMotion()` handled; the reduced state still communicates the
-      icon's meaning
+- [ ] The icon still reads correctly at rest (reduced motion shows the still
+      icon)
 - [ ] For a new icon: both `<Name>.tsx` and `<Name>.json` are present
 - [ ] `npm run typecheck` passes
 - [ ] `npm run lint` passes

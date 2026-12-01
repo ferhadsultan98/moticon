@@ -112,8 +112,8 @@ npm test           # node:test — protocol negotiation, search ranking, path/sy
 ```
 
 The catalog artifact (`src/generated/icon-data.json`) is produced from
-`packages/moticon/src/enhanced/*.tsx` — the exact component layer `@moticon/react`
-publishes — using the shared transforms in
+`packages/moticon/src/icons/*.tsx` and its `src/core` runtime — the exact
+component layer `@moticon/react` publishes — using the shared transforms in
 `packages/moticon/scripts/lib/icon-source.mjs`, the same code the shadcn registry
 uses. An icon added via `add_icon` is byte-for-byte what `npx shadcn add` writes.
 

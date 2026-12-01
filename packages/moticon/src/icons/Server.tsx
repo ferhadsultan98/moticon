@@ -1,56 +1,21 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function Server({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g initial="rest" whileHover={reduced ? undefined : "ping"}>
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <rect width="20" height="8" x="2" y="2" rx="2" ry="2" />
-        <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
-        <motion.line
-          variants={{
-            rest: { opacity: 1 },
-            ping: { opacity: [1, 0.15, 1], transition: { duration: 0.5, ease: "easeInOut" } },
-          }}
-          x1="6"
-          x2="6.01"
-          y1="6"
-          y2="6"
-        />
-        <motion.line
-          variants={{
-            rest: { opacity: 1 },
-            ping: {
-              opacity: [1, 0.15, 1],
-              transition: { duration: 0.5, ease: "easeInOut", delay: 0.15 },
-            },
-          }}
-          x1="6"
-          x2="6.01"
-          y1="18"
-          y2="18"
-        />
-      </motion.g>
-    </svg>
-  );
-}
+export const Server = /* @__PURE__ */ createIcon(
+  "Server",
+  [
+    ["rect", { rx: "2", ry: "2", x: "2", y: "2", width: "20", height: "8" }],
+    ["rect", { rx: "2", ry: "2", x: "2", y: "14", width: "20", height: "8" }],
+    ["line", { x1: "6", y1: "6", x2: "6.01", y2: "6" }],
+    ["line", { x1: "6", y1: "18", x2: "6.01", y2: "18" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      { nodes: "all", to: { x: [0, -0.8, 0.8, -0.55, 0.3, -0.1, 0] }, duration: 0.5 },
+      { nodes: [2], to: { opacity: [1, 0.1, 1, 0.1, 1] }, duration: 0.8, delay: 0 },
+      { nodes: [3], to: { opacity: [1, 0.1, 1, 0.1, 1] }, duration: 0.8, delay: 0.15 },
+    ],
+  }
+);

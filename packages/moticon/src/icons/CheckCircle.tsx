@@ -1,43 +1,28 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function CheckCircle({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g initial="rest" whileTap={reduced ? undefined : "confirm"}>
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <path d="M21.801 10A10 10 0 1 1 17 3.335" />
-        <motion.path
-          variants={{
-            rest: { pathLength: 1, scale: 1 },
-            confirm: {
-              pathLength: [0, 1],
-              scale: [1, 1.15, 1],
-              transition: { duration: 0.4, ease: "easeOut" },
-            },
-          }}
-          d="m9 11 3 3L22 4"
-        />
-      </motion.g>
-    </svg>
-  );
-}
+export const CheckCircle = /* @__PURE__ */ createIcon(
+  "CheckCircle",
+  [["path", { d: "M21.801 10A10 10 0 1 1 17 3.335" }], ["path", { d: "m9 11 3 3L22 4" }]],
+  {
+    mode: "once",
+    parts: [
+      {
+        nodes: [0],
+        to: { pathLength: [0, 1], opacity: [0, 1] },
+        duration: 0.6,
+        ease: [0.65, 0, 0.35, 1],
+        values: { opacity: { duration: 0.1, ease: "linear" } },
+      },
+      {
+        nodes: [1],
+        to: { pathLength: [0, 1], opacity: [0, 1] },
+        duration: 0.4,
+        ease: [0.65, 0, 0.35, 1],
+        delay: 0.3,
+        values: { opacity: { duration: 0.1, ease: "linear" } },
+      },
+    ],
+  }
+);

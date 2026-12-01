@@ -16,9 +16,9 @@
   "deprecated": false,
   "motion": {
     "trigger": "hover",
-    "mechanic": "crumble",
-    "duration": 0.5,
-    "ease": "easeOut",
+    "mechanic": "wobble",
+    "duration": 0.7,
+    "ease": "easeInOut",
     "stiffness": null
   }
 }

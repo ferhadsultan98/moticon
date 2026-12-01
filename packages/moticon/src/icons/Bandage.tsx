@@ -1,51 +1,31 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function Bandage({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g initial="rest" whileHover={reduced ? undefined : "peel"}>
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <rect x="2" y="6" width="20" height="12" rx="2" />
-        <path d="M6 6v12" />
-
-        <motion.path
-          style={{ transformOrigin: "18px 6px" }}
-          variants={{
-            rest: { rotate: 0, x: 0 },
-            peel: {
-              rotate: [0, -11, -8],
-              x: [0, -0.6, -0.3],
-              transition: { duration: 0.44, ease: "easeOut", times: [0, 0.7, 1] },
-            },
-          }}
-          d="M18 6v12"
-        />
-        <path d="M10 10.01h.01" />
-        <path d="M10 14.01h.01" />
-        <path d="M14 10.01h.01" />
-        <path d="M14 14.01h.01" />
-      </motion.g>
-    </svg>
-  );
-}
+export const Bandage = /* @__PURE__ */ createIcon(
+  "Bandage",
+  [
+    ["rect", { rx: "2", x: "2", y: "6", width: "20", height: "12" }],
+    ["path", { d: "M6 6v12" }],
+    ["path", { d: "M18 6v12" }],
+    ["path", { d: "M10 10.01h.01" }],
+    ["path", { d: "M10 14.01h.01" }],
+    ["path", { d: "M14 10.01h.01" }],
+    ["path", { d: "M14 14.01h.01" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      {
+        nodes: "all",
+        origin: [12, 12],
+        to: { scaleX: [1, 0.968, 1.144, 0.96, 1.014, 1] },
+        duration: 0.6,
+      },
+      { nodes: [3], to: { opacity: [1, 0.05, 1] }, duration: 0.45, delay: 0.1 },
+      { nodes: [4], to: { opacity: [1, 0.05, 1] }, duration: 0.45, delay: 0.16 },
+      { nodes: [5], to: { opacity: [1, 0.05, 1] }, duration: 0.45, delay: 0.22 },
+      { nodes: [6], to: { opacity: [1, 0.05, 1] }, duration: 0.45, delay: 0.28 },
+    ],
+  }
+);

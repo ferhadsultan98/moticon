@@ -1,19 +1,16 @@
 /**
  * Generates the shadcn registry that the site serves from /r/*.json.
  *
- * Source of truth: packages/moticon/src/enhanced/*.tsx — the exact component
- * layer @moticon/react publishes. An icon installed via
+ * Source of truth: packages/moticon/src/icons/*.tsx and the src/core runtime
+ * they import — the exact component layer @moticon/react publishes. An icon
+ * installed via
  *   npx shadcn add https://moticon-web.vercel.app/r/bell.json
  * is byte-for-byte the same component (same motion, same reduced-motion
  * behaviour) as `import { Bell } from "@moticon/react"`.
  *
- * Two shapes of source in src/enhanced:
- *   - hand-written (Bell, Menu, Play, Volume2, ...): self-contained, only need
- *     the props type inlined.
- *   - generator-produced (the rest): a local `OriginalX` function plus
- *     `export const X = createEnhancedIcon(OriginalX, {...director})`. These
- *     need the shared `createEnhancedIcon` helper, shipped as its own
- *     registry:lib item and pulled in via registryDependencies.
+ * Every icon is data (its SVG nodes and motion parts) passed to createIcon,
+ * the shared runtime. That runtime (src/core bundled into one file) ships as
+ * its own registry:lib item and is pulled in via registryDependencies.
  *
  * This script does NOT write the served JSON directly. It writes:
  *   apps/site/registry/lib/moticon-motion.tsx
@@ -39,7 +36,9 @@ import {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const siteRoot = join(__dirname, "..");
-const enhancedDir = join(siteRoot, "..", "..", "packages", "moticon", "src", "enhanced");
+const packageSrc = join(siteRoot, "..", "..", "packages", "moticon", "src");
+const iconsDir = join(packageSrc, "icons");
+const coreDir = join(packageSrc, "core");
 const metaPath = join(siteRoot, "src", "generated", "icon-metadata.json");
 const registryDir = join(siteRoot, "registry");
 const manifestPath = join(siteRoot, "registry.json");
@@ -64,14 +63,17 @@ mkdirSync(join(registryDir, "moticon"), { recursive: true });
 
 // --- shared helper (registry:lib) --------------------------------------
 const HELPER_SLUG = "moticon-motion";
-const helperSource = toHelperSource(
-  readFileSync(join(enhancedDir, "createEnhancedIcon.tsx"), "utf-8"),
-);
+const core = (file) => readFileSync(join(coreDir, file), "utf-8");
+const helperSource = toHelperSource({
+  trigger: core("trigger.ts"),
+  types: core("types.ts"),
+  createIcon: core("createIcon.tsx"),
+});
 writeFileSync(join(registryDir, "lib", "moticon-motion.tsx"), helperSource);
 
 // --- per-icon source --------------------------------------------------
-const files = readdirSync(enhancedDir)
-  .filter((f) => f.endsWith(".tsx") && f !== "createEnhancedIcon.tsx")
+const files = readdirSync(iconsDir)
+  .filter((f) => f.endsWith(".tsx"))
   .sort();
 
 const meta = JSON.parse(readFileSync(metaPath, "utf-8"));
@@ -94,7 +96,7 @@ for (const file of files) {
     throw new Error(`unsafe slug "${slug}" for icon ${name}`);
   }
 
-  let source = inlinePropsType(readFileSync(join(enhancedDir, file), "utf-8"));
+  let source = inlinePropsType(readFileSync(join(iconsDir, file), "utf-8"));
 
   const iconUsesHelper = usesHelper(source);
   if (iconUsesHelper) {
@@ -148,7 +150,7 @@ const manifest = {
       type: "registry:lib",
       title: "moticon motion helper",
       description:
-        "Shared runtime for moticon's generator-produced animated icons: createEnhancedIcon plus its semantic-accent overlay. Icons that need it declare it as a registryDependency.",
+        "Shared runtime for moticon's animated icons: createIcon, which plays each icon's motion from the button or link around it. Every icon declares it as a registryDependency.",
       author: "Farhad Sultanov <https://github.com/ferhadsultan98>",
       dependencies: [MOTION_DEP],
       files: [

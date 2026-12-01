@@ -1,66 +1,24 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function Tornado({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g initial="rest" whileHover={reduced ? undefined : "swirl"}>
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <motion.path
-          variants={{
-            rest: { x: 0 },
-            swirl: { x: [0, 4, -2, 0], transition: { duration: 0.7, ease: "easeInOut", delay: 0 } },
-          }}
-          d="M21 4H3"
-        />
-        <motion.path
-          variants={{
-            rest: { x: 0 },
-            swirl: { x: [0, -4, 2, 0], transition: { duration: 0.7, ease: "easeInOut", delay: 0.08 } },
-          }}
-          d="M18 8H6"
-        />
-        <motion.path
-          variants={{
-            rest: { x: 0 },
-            swirl: { x: [0, 3, -1, 0], transition: { duration: 0.7, ease: "easeInOut", delay: 0.16 } },
-          }}
-          d="M19 12H9"
-        />
-        <motion.path
-          variants={{
-            rest: { x: 0 },
-            swirl: { x: [0, -3, 1, 0], transition: { duration: 0.7, ease: "easeInOut", delay: 0.24 } },
-          }}
-          d="M16 16h-6"
-        />
-        <motion.path
-          variants={{
-            rest: { x: 0 },
-            swirl: { x: [0, 2, -1, 0], transition: { duration: 0.7, ease: "easeInOut", delay: 0.32 } },
-          }}
-          d="M11 20H9"
-        />
-      </motion.g>
-    </svg>
-  );
-}
+export const Tornado = /* @__PURE__ */ createIcon(
+  "Tornado",
+  [
+    ["path", { d: "M21 4H3" }],
+    ["path", { d: "M18 8H6" }],
+    ["path", { d: "M19 12H9" }],
+    ["path", { d: "M16 16h-6" }],
+    ["path", { d: "M11 20H9" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      { nodes: [0], to: { x: [0, -0.528, 2.4, -0.672, 0.24, 0] }, duration: 0.6, delay: 0 },
+      { nodes: [1], to: { x: [0, 0.528, -2.4, 0.672, -0.24, 0] }, duration: 0.6, delay: 0.06 },
+      { nodes: [2], to: { x: [0, -0.528, 2.4, -0.672, 0.24, 0] }, duration: 0.6, delay: 0.12 },
+      { nodes: [3], to: { x: [0, 0.528, -2.4, 0.672, -0.24, 0] }, duration: 0.6, delay: 0.18 },
+      { nodes: [4], to: { x: [0, -0.528, 2.4, -0.672, 0.24, 0] }, duration: 0.6, delay: 0.24 },
+    ],
+  }
+);

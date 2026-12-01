@@ -1,55 +1,44 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function Antenna({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g initial="rest" whileHover={reduced ? undefined : "receive"}>
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <path d="M12 16v6" />
-
-        {[
-          { d: "M2 12 7 2", delay: 0.18 },
-          { d: "m7 12 5-10", delay: 0.12 },
-          { d: "m12 12 5-10", delay: 0.06 },
-          { d: "m17 12 5-10", delay: 0 },
-        ].map(({ d, delay }) => (
-          <motion.path
-            key={d}
-            d={d}
-            variants={{
-              rest: { y: 0, opacity: 1 },
-              receive: {
-                y: [-1.6, 0.15, 0],
-                opacity: [0.4, 1, 1],
-                transition: { duration: 0.32, ease: "easeOut", delay, times: [0, 0.65, 1] },
-              },
-            }}
-          />
-        ))}
-
-        <path d="M4.5 7h15" />
-      </motion.g>
-    </svg>
-  );
-}
+export const Antenna = /* @__PURE__ */ createIcon(
+  "Antenna",
+  [
+    ["path", { d: "M12 16v6" }],
+    ["path", { d: "M2 12 7 2" }],
+    ["path", { d: "m7 12 5-10" }],
+    ["path", { d: "m12 12 5-10" }],
+    ["path", { d: "m17 12 5-10" }],
+    ["path", { d: "M4.5 7h15" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      {
+        nodes: [1],
+        to: { opacity: [1, 0.1, 1], y: [0, 0.352, -1.6, 0.448, -0.16, 0] },
+        duration: 0.5,
+        delay: 0,
+      },
+      {
+        nodes: [2],
+        to: { opacity: [1, 0.1, 1], y: [0, 0.352, -1.6, 0.448, -0.16, 0] },
+        duration: 0.5,
+        delay: 0.07,
+      },
+      {
+        nodes: [3],
+        to: { opacity: [1, 0.1, 1], y: [0, 0.352, -1.6, 0.448, -0.16, 0] },
+        duration: 0.5,
+        delay: 0.14,
+      },
+      {
+        nodes: [4],
+        to: { opacity: [1, 0.1, 1], y: [0, 0.352, -1.6, 0.448, -0.16, 0] },
+        duration: 0.5,
+        delay: 0.21,
+      },
+    ],
+  }
+);

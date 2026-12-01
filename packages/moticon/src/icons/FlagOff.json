@@ -15,10 +15,10 @@
   "aliases": [],
   "deprecated": false,
   "motion": {
-    "trigger": "tap",
-    "mechanic": "fall",
-    "duration": 0.7,
-    "ease": "easeOut",
+    "trigger": "hover",
+    "mechanic": "wave",
+    "duration": 0.9,
+    "ease": "easeInOut",
     "stiffness": null
   }
 }

@@ -1,39 +1,26 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function MessageCircle({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.path
-        fill="transparent"
-        style={{ originX: "12px", originY: "12px" }}
-        initial="rest"
-        whileHover={reduced ? undefined : "type"}
-        variants={{
-          rest: { scale: 1 },
-          type: { scale: [1, 1.06, 0.98, 1.03, 1], transition: { duration: 0.5, ease: "easeInOut" } },
-        }}
-        d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"
-      />
-    </svg>
-  );
-}
+export const MessageCircle = /* @__PURE__ */ createIcon(
+  "MessageCircle",
+  [
+    [
+      "path",
+      {
+        d: "M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719",
+      },
+    ],
+  ],
+  {
+    mode: "once",
+    parts: [
+      {
+        nodes: "all",
+        origin: [4, 20],
+        to: { scale: [1, 0.976, 1.108, 0.97, 1.011, 1], rotate: [0, 1.32, -6, 1.68, -0.6, 0] },
+        duration: 0.6,
+      },
+    ],
+  }
+);

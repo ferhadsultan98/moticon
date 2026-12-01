@@ -1,7 +1,7 @@
 {
   "name": "@moticon/react",
-  "version": "0.1.2",
-  "description": "Animated React icons with object-specific motion mechanics — each icon's animation models how the real object moves (a bell rings, a heart beats, a download drops), not a generic scale/rotate tween. Typed, tree-shakeable, Next.js App Router compatible, respects prefers-reduced-motion. Built on Motion (Framer Motion).",
+  "version": "0.2.0",
+  "description": "343 animated React icons whose motion models how each object really moves, played from the button or link they sit in, plus the same set in 3D. Typed, tree-shakeable, Next.js App Router ready, respects prefers-reduced-motion. Built on Motion and three.js.",
   "author": {
     "name": "Farhad Sultanov",
     "url": "https://www.linkedin.com/in/farhadsultan/"
@@ -31,12 +31,19 @@
       "import": "./dist/registry.js",
       "require": "./dist/registry.cjs"
     },
+    "./3d": {
+      "types": "./dist/3d.d.ts",
+      "import": "./dist/3d.js",
+      "require": "./dist/3d.cjs"
+    },
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
     "src/icons/*.json",
     "src/icons/*.tsx",
+    "src/icons/types.ts",
+    "src/core",
     "icon.schema.json",
     "README.md",
     "LICENSE"
@@ -46,17 +53,17 @@
     "node": ">=18"
   },
   "scripts": {
-    "build:gpt-playground": "node scripts/build-gpt-playground-icons.mjs",
     "generate:exports": "node scripts/generate-exports.mjs",
     "fix:use-client": "node scripts/inject-use-client.mjs",
     "build:registry": "node scripts/build-registry.mjs",
-    "prebuild": "npm run build:gpt-playground && npm run generate:exports && npm run build:registry",
+    "prebuild": "npm run generate:exports && npm run generate:3d && npm run build:registry",
     "build": "node scripts/build.mjs",
-    "predev": "npm run build:gpt-playground && npm run generate:exports && npm run build:registry",
+    "predev": "npm run generate:exports && npm run generate:3d && npm run build:registry",
     "dev": "npm run build",
     "typecheck": "tsc --noEmit",
     "size": "size-limit",
-    "prepublishOnly": "npm run typecheck && npm run build && npm run size"
+    "prepublishOnly": "npm run typecheck && npm run build && npm run size",
+    "generate:3d": "node scripts/generate-3d.mjs"
   },
   "keywords": [
     "icons",
@@ -77,21 +84,29 @@
     "lucide",
     "tree-shakeable",
     "typescript",
-    "nextjs"
+    "nextjs",
+    "3d",
+    "3d-icons",
+    "three",
+    "threejs",
+    "glb"
   ],
   "peerDependencies": {
     "motion": ">=11 <14",
-    "react": "^18.0.0 || ^19.0.0"
+    "react": "^18.0.0 || ^19.0.0",
+    "three": ">=0.160"
   },
   "devDependencies": {
     "@size-limit/preset-small-lib": "^13.0.3",
     "@types/react": "^18.3.0",
     "@types/react-dom": "^19.2.4",
+    "@types/three": "^0.187.0",
     "lucide-static": "^1.33.0",
     "motion": "^11.11.0",
     "react": "^18.3.0",
     "react-dom": "^18.3.1",
     "size-limit": "^13.0.3",
+    "three": "^0.187.0",
     "typescript": "^5.6.0"
   },
   "size-limit": [
@@ -120,9 +135,36 @@
       "name": "registry only",
       "path": "dist/registry.js",
       "limit": "150 kB"
+    },
+    {
+      "name": "3D icon (tree-shaken, three.js excluded)",
+      "path": "dist/3d.js",
+      "import": "{ Bell }",
+      "limit": "30 kB",
+      "ignore": [
+        "react",
+        "react-dom",
+        "motion",
+        "three"
+      ]
     }
   ],
   "publishConfig": {
     "access": "public"
+  },
+  "typesVersions": {
+    "*": {
+      "registry": [
+        "./dist/registry.d.ts"
+      ],
+      "3d": [
+        "./dist/3d.d.ts"
+      ]
+    }
+  },
+  "peerDependenciesMeta": {
+    "three": {
+      "optional": true
+    }
   }
 }

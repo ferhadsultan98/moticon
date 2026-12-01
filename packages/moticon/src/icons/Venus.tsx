@@ -1,41 +1,28 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function Venus({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g initial="rest" whileHover={reduced ? undefined : "settle"}>
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <path d="M9 19h6" />
-        <motion.path
-          style={{ originX: "12px", originY: "15px" }}
-          variants={{
-            rest: { scaleY: 1 },
-            settle: { scaleY: [0.6, 1], transition: { duration: 0.4, ease: "backOut" } },
-          }}
-          d="M12 15v7"
-        />
-        <circle cx="12" cy="9" r="6" />
-      </motion.g>
-    </svg>
-  );
-}
+export const Venus = /* @__PURE__ */ createIcon(
+  "Venus",
+  [
+    ["path", { d: "M9 19h6" }],
+    ["path", { d: "M12 15v7" }],
+    ["circle", { cx: "12", cy: "9", r: "6" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      {
+        nodes: "all",
+        origin: [12, 22],
+        to: {
+          y: [0, 0.6, -2.55, 0, -0.45, 0],
+          scaleY: [1, 0.86, 1.08, 0.9, 1.03, 1],
+          scaleX: [1, 1.1, 0.95, 1.08, 0.99, 1],
+        },
+        duration: 0.75,
+        times: [0, 0.14, 0.42, 0.66, 0.82, 1],
+      },
+    ],
+  }
+);

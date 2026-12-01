@@ -1,45 +1,15 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function Terminal({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g initial="rest" whileHover={reduced ? undefined : "run"}>
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <motion.path
-          variants={{
-            rest: { x: 0 },
-            run: { x: [0, 2, 0], transition: { duration: 0.4, ease: "easeInOut" } },
-          }}
-          d="m4 17 6-6-6-6"
-        />
-        <motion.path
-          variants={{
-            rest: { opacity: 1 },
-            run: { opacity: [1, 0.2, 1], transition: { duration: 0.6, repeat: Infinity } },
-          }}
-          d="M12 19h8"
-        />
-      </motion.g>
-    </svg>
-  );
-}
+export const Terminal = /* @__PURE__ */ createIcon(
+  "Terminal",
+  [["path", { d: "m4 17 6-6-6-6" }], ["path", { d: "M12 19h8" }]],
+  {
+    mode: "once",
+    parts: [
+      { nodes: [1], to: { opacity: [1, 0, 1, 0, 1] }, duration: 1 },
+      { nodes: [0], to: { x: [0, -0.352, 1.6, -0.448, 0.16, 0] }, duration: 0.5 },
+    ],
+  }
+);

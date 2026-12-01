@@ -20,7 +20,7 @@
   "motion": {
     "trigger": "hover",
     "mechanic": "takeoff",
-    "duration": 0.5,
+    "duration": 1,
     "ease": "easeIn",
     "stiffness": null
   }

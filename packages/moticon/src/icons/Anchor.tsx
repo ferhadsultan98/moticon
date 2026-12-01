@@ -1,47 +1,25 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function Anchor({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g
-        style={{ transformOrigin: "12px 4px" }}
-        initial="rest"
-        whileHover={reduced ? undefined : "sway"}
-        variants={{
-          rest: { rotate: 0 },
-          sway: {
-            rotate: [0, 7, -8, 5, -2.5, 0],
-            transition: { duration: 0.78, ease: "easeInOut", times: [0, 0.22, 0.48, 0.7, 0.87, 1] },
-          },
-        }}
-      >
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <path d="M12 6v16" />
-        <path d="m19 13 2-1a9 9 0 0 1-18 0l2 1" />
-        <path d="M9 11h6" />
-        <circle cx="12" cy="4" r="2" />
-      </motion.g>
-    </svg>
-  );
-}
+export const Anchor = /* @__PURE__ */ createIcon(
+  "Anchor",
+  [
+    ["path", { d: "M12 6v16" }],
+    ["path", { d: "m19 13 2-1a9 9 0 0 1-18 0l2 1" }],
+    ["path", { d: "M9 11h6" }],
+    ["circle", { cx: "12", cy: "4", r: "2" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      {
+        nodes: "all",
+        origin: [12, 4],
+        to: { rotate: [0, -2.4, 11.2, -6.8, 3.6, -1.2, 0] },
+        duration: 0.95,
+        times: [0, 0.12, 0.32, 0.55, 0.74, 0.88, 1],
+      },
+    ],
+  }
+);

@@ -3,17 +3,16 @@
  * artifact: packages/mcp/src/generated/icon-data.json.
  *
  * Why an artifact and not a runtime read of @moticon/react:
- *   - the published @moticon/react tarball ships src/icons/*.tsx (bare
- *     geometry) but NOT src/enhanced/*.tsx (the animated layer). A server that
- *     read the installed package at runtime could only ever hand back
- *     un-animated icons.
+ *   - every icon needs the shared runtime (src/core) next to it; the server
+ *     hands out a ready-made bundle of it as a helper file, built once here.
  *   - reading a sibling package's private src/ layout at runtime is brittle
  *     coupling. Freezing the data at build time removes it.
  *
  * The generated JSON is committed (small, ~1 MB) and also rebuilt on
  * `prebuild`, so `npm pack` always ships a current copy inside dist/.
  *
- * Source of truth: packages/moticon/src/enhanced/*.tsx + its registry export.
+ * Source of truth: packages/moticon/src/icons/*.tsx, the src/core runtime they
+ * import (bundled into one helper file) and the registry export.
  * Transforms are the shared ones in packages/moticon/scripts/lib/icon-source.mjs
  * — the exact same code the shadcn registry uses, so an icon added via
  * `add_icon` is byte-for-byte what `npx shadcn add` would write.
@@ -33,7 +32,8 @@ import {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const mcpRoot = join(__dirname, "..");
 const moticonRoot = join(mcpRoot, "..", "moticon");
-const enhancedDir = join(moticonRoot, "src", "enhanced");
+const iconsDir = join(moticonRoot, "src", "icons");
+const coreDir = join(moticonRoot, "src", "core");
 const registryModule = join(moticonRoot, "dist", "registry.js");
 const outDir = join(mcpRoot, "src", "generated");
 const outFile = join(outDir, "icon-data.json");
@@ -41,13 +41,16 @@ const outFile = join(outDir, "icon-data.json");
 const { iconRegistry } = await import(pathToFileURL(registryModule).href);
 const metaByName = new Map(iconRegistry.map((m) => [m.name, m]));
 
-const files = readdirSync(enhancedDir)
-  .filter((f) => f.endsWith(".tsx") && f !== "createEnhancedIcon.tsx")
+const files = readdirSync(iconsDir)
+  .filter((f) => f.endsWith(".tsx"))
   .sort();
 
-const helper = helperSource(
-  readFileSync(join(enhancedDir, "createEnhancedIcon.tsx"), "utf-8"),
-);
+const core = (file) => readFileSync(join(coreDir, file), "utf-8");
+const helper = helperSource({
+  trigger: core("trigger.ts"),
+  types: core("types.ts"),
+  createIcon: core("createIcon.tsx"),
+});
 
 const slugs = new Map();
 const icons = [];
@@ -56,7 +59,7 @@ for (const file of files) {
   const name = file.replace(/\.tsx$/, "");
   const meta = metaByName.get(name);
   if (!meta) {
-    throw new Error(`enhanced/${file} has no registry metadata entry`);
+    throw new Error(`icons/${file} has no registry metadata entry`);
   }
 
   const slug = slugify(name);
@@ -67,9 +70,9 @@ for (const file of files) {
   }
   slugs.set(slug, name);
 
-  const raw = readFileSync(join(enhancedDir, file), "utf-8");
-  // props type inlined, but the `./createEnhancedIcon` import is left as-is —
-  // the writer rewrites it to the concrete path it puts the helper at.
+  const raw = readFileSync(join(iconsDir, file), "utf-8");
+  // The `../core/createIcon` import is left as-is — the writer rewrites it to
+  // the concrete path it puts the helper at.
   const source = inlinePropsType(raw);
 
   icons.push({
@@ -113,9 +116,9 @@ writeFileSync(
   outFile,
   JSON.stringify(
     {
-      generatedFrom: "packages/moticon/src/enhanced",
+      generatedFrom: "packages/moticon/src/icons",
       iconCount: icons.length,
-      helper: { name: "createEnhancedIcon", source: helper },
+      helper: { name: "moticon-motion", source: helper },
       icons,
     },
     null,

@@ -3,7 +3,8 @@
  * /icons/[name] page can render genuinely icon-specific content (not the same
  * templated sentence with a swapped name).
  *
- * For each icon we parse <Name>.tsx and derive:
+ * For each icon we read its nodes and motion parts (from the built package)
+ * and derive:
  *   - motionElementCount : how many separate animated parts
  *   - properties         : which transform channels animate (rotate, scale, x,
  *                           y, opacity, pathLength, skew, …)
@@ -14,18 +15,20 @@
  * Output: src/generated/icon-details.json  (name -> detail object)
  */
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
-import { inlinePropsType } from "../../../packages/moticon/scripts/lib/icon-source.mjs";
+import { toStandaloneSource } from "../../../packages/moticon/scripts/lib/icon-source.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const iconsDir = join(__dirname, "..", "..", "..", "packages", "moticon", "src", "enhanced");
+const packageRoot = join(__dirname, "..", "..", "..", "packages", "moticon");
+const iconsDir = join(packageRoot, "src", "icons");
+const packageEntry = join(packageRoot, "dist", "index.js");
 const outDir = join(__dirname, "..", "src", "generated");
 const outFile = join(outDir, "icon-details.json");
 const sourcesFile = join(outDir, "icon-sources.json");
 
-/** Self-contained component source: inline the shared "./types" import. */
-const selfContainedSource = inlinePropsType;
+/** Vendorable component source: its runtime import points at the shared helper. */
+const selfContainedSource = (src) => toStandaloneSource(src);
 
 const PROP_LABELS = {
   rotate: "rotation",
@@ -52,85 +55,54 @@ function originPhrase(originX, originY) {
   return `the ${vy}-${vx}`.replace("middle-", "").replace("-center", " center");
 }
 
-function analyze(src) {
-  // strip the invisible hit-area rect so it isn't counted
-  const body = src.replace(/<rect[^>]*fill="transparent"[^>]*\/>/g, "");
-
-  const motionEls = [...body.matchAll(/<motion\.(\w+)/g)].map((m) => m[1]);
-  const motionElementCount = motionEls.length;
-
+/**
+ * Every icon is data: its SVG nodes and the motion parts that move them. Read
+ * both straight from the built package instead of guessing from source text.
+ */
+function analyze(Icon) {
+  const parts = Icon.motion.parts;
   const props = new Set();
-  for (const key of Object.keys(PROP_LABELS)) {
-    // property appears as a key inside a variants object: `rotate:` / `rotate :`
-    const re = new RegExp(`\\b${key}\\s*:`, "g");
-    if (re.test(body)) props.add(key);
+  for (const part of parts) for (const key of Object.keys(part.to)) if (key in PROP_LABELS) props.add(key);
+  const withOrigin = parts.find((part) => part.origin);
+  const origin = withOrigin ? originPhrase(`${withOrigin.origin[0]}px`, `${withOrigin.origin[1]}px`) : "its center";
+  const movingShapes = new Set();
+  for (const part of parts) {
+    const indexes = part.nodes === "all" ? Icon.nodes.map((_, i) => i) : part.nodes;
+    for (const i of indexes) if (Icon.nodes[i]) movingShapes.add(Icon.nodes[i][0]);
   }
 
-  const originXMatch = body.match(/originX:\s*"([^"]+)"/);
-  const originYMatch = body.match(/originY:\s*"([^"]+)"/);
-  const transformOrigin = body.match(/transformOrigin:\s*"([^"]+)"/);
-  let origin;
-  if (transformOrigin) {
-    const [ox, oy] = transformOrigin[1].split(/\s+/);
-    origin = originPhrase(ox, oy);
-  } else {
-    origin = originPhrase(originXMatch?.[1], originYMatch?.[1]);
-  }
-
-  const repeats = /repeat:\s*(Infinity|\d+)/.test(body);
-  const secondaryMotion = /delay:\s*0?\.\d/.test(body);
-  const hasTap = /whileTap/.test(body);
-  const hasHover = /whileHover/.test(body);
-
-  // Extract the static SVG geometry so OG images (which can't run motion) can
-  // draw the icon. Grab every d="" from <path>, plus <circle>/<line>/<rect>
-  // (non hit-area) primitives, as raw attribute strings.
-  const paths = [...body.matchAll(/<(?:motion\.)?path[^>]*\bd="([^"]+)"/g)].map((m) => m[1]);
-  const circles = [...body.matchAll(/<(?:motion\.)?circle([^>]*?)\/?>/g)]
-    .map((m) => m[1])
-    .filter((a) => /\bcx=/.test(a) && !/fill="transparent"/.test(a))
-    .map((a) => {
-      const cx = a.match(/\bcx="([^"]+)"/)?.[1];
-      const cy = a.match(/\bcy="([^"]+)"/)?.[1];
-      const r = a.match(/\br="([^"]+)"/)?.[1];
-      return cx && cy && r ? { cx, cy, r } : null;
-    })
-    .filter(Boolean);
-  const lines = [...body.matchAll(/<(?:motion\.)?line([^>]*?)\/?>/g)]
-    .map((m) => m[1])
-    .map((a) => ({
-      x1: a.match(/\bx1="([^"]+)"/)?.[1],
-      y1: a.match(/\by1="([^"]+)"/)?.[1],
-      x2: a.match(/\bx2="([^"]+)"/)?.[1],
-      y2: a.match(/\by2="([^"]+)"/)?.[1],
-    }))
-    .filter((l) => l.x1 && l.y1 && l.x2 && l.y2);
-  const polylines = [...body.matchAll(/<(?:motion\.)?polyline[^>]*\bpoints="([^"]+)"/g)].map(
-    (m) => m[1]
-  );
+  // Static SVG geometry, so OG images (which can't run motion) can draw the icon.
+  const attrs = (tag) => Icon.nodes.filter(([t]) => t === tag).map(([, a]) => a);
+  const paths = attrs("path").map((a) => a.d);
+  const circles = attrs("circle").map(({ cx, cy, r }) => ({ cx: String(cx), cy: String(cy), r: String(r) }));
+  const lines = attrs("line").map(({ x1, y1, x2, y2 }) => ({ x1: String(x1), y1: String(y1), x2: String(x2), y2: String(y2) }));
+  const polylines = attrs("polyline").map((a) => a.points);
 
   return {
-    motionElementCount,
-    movingShapes: [...new Set(motionEls)],
+    motionElementCount: parts.length,
+    movingShapes: [...movingShapes],
     properties: [...props],
-    propertyLabels: [...props].map((p) => PROP_LABELS[p]),
+    propertyLabels: [...props].map((key) => PROP_LABELS[key]),
     origin,
-    repeats,
-    secondaryMotion,
-    triggers: [hasHover && "hover", hasTap && "tap"].filter(Boolean),
+    repeats: false,
+    secondaryMotion: parts.some((part) => (part.delay ?? 0) > 0 || (part.stagger ?? 0) > 0),
+    // Icons play from the control around them: pointer, keyboard focus and tap.
+    triggers: ["hover", "tap"],
     geometry: { paths, circles, lines, polylines },
   };
 }
 
-const files = readdirSync(iconsDir).filter((f) => f.endsWith(".tsx") && f !== "createEnhancedIcon.tsx");
+const icons = await import(pathToFileURL(packageEntry).href);
+const files = readdirSync(iconsDir).filter((f) => f.endsWith(".tsx"));
 const details = {};
 const sources = {};
 
 for (const file of files) {
   const name = file.replace(/\.tsx$/, "");
-  const src = readFileSync(join(iconsDir, file), "utf-8");
-  details[name] = analyze(src);
-  sources[name] = selfContainedSource(src);
+  const Icon = icons[name];
+  if (!Icon?.motion) throw new Error(`icons/${file}: no built component named ${name} in @moticon/react`);
+  details[name] = analyze(Icon);
+  sources[name] = selfContainedSource(readFileSync(join(iconsDir, file), "utf-8"));
 }
 
 mkdirSync(outDir, { recursive: true });

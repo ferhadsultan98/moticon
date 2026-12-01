@@ -1,70 +1,49 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function Waypoints({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g initial="rest" whileHover={reduced ? undefined : "ping"}>
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <path d="m10.586 5.414-5.172 5.172" />
-        <path d="m18.586 13.414-5.172 5.172" />
-        <path d="M6 12h12" />
-        <motion.circle
-          variants={{
-            rest: { scale: 1 },
-            ping: { scale: [1, 1.4, 1], transition: { duration: 0.25, delay: 0 } },
-          }}
-          cx="12"
-          cy="20"
-          r="2"
-        />
-        <motion.circle
-          variants={{
-            rest: { scale: 1 },
-            ping: { scale: [1, 1.4, 1], transition: { duration: 0.25, delay: 0.08 } },
-          }}
-          cx="20"
-          cy="12"
-          r="2"
-        />
-        <motion.circle
-          variants={{
-            rest: { scale: 1 },
-            ping: { scale: [1, 1.4, 1], transition: { duration: 0.25, delay: 0.16 } },
-          }}
-          cx="12"
-          cy="4"
-          r="2"
-        />
-        <motion.circle
-          variants={{
-            rest: { scale: 1 },
-            ping: { scale: [1, 1.4, 1], transition: { duration: 0.25, delay: 0.24 } },
-          }}
-          cx="4"
-          cy="12"
-          r="2"
-        />
-      </motion.g>
-    </svg>
-  );
-}
+export const Waypoints = /* @__PURE__ */ createIcon(
+  "Waypoints",
+  [
+    ["path", { d: "m10.586 5.414-5.172 5.172" }],
+    ["path", { d: "m18.586 13.414-5.172 5.172" }],
+    ["path", { d: "M6 12h12" }],
+    ["circle", { cx: "12", cy: "20", r: "2" }],
+    ["circle", { cx: "20", cy: "12", r: "2" }],
+    ["circle", { cx: "12", cy: "4", r: "2" }],
+    ["circle", { cx: "4", cy: "12", r: "2" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      {
+        nodes: [5],
+        origin: [12, 4],
+        to: { scale: [1, 0.784, 1.48, 0.914, 1.029, 1] },
+        duration: 0.4,
+        delay: 0,
+      },
+      {
+        nodes: [4],
+        origin: [20, 12],
+        to: { scale: [1, 0.784, 1.48, 0.914, 1.029, 1] },
+        duration: 0.4,
+        delay: 0.1,
+      },
+      {
+        nodes: [3],
+        origin: [12, 20],
+        to: { scale: [1, 0.784, 1.48, 0.914, 1.029, 1] },
+        duration: 0.4,
+        delay: 0.2,
+      },
+      {
+        nodes: [6],
+        origin: [4, 12],
+        to: { scale: [1, 0.784, 1.48, 0.914, 1.029, 1] },
+        duration: 0.4,
+        delay: 0.3,
+      },
+    ],
+  }
+);

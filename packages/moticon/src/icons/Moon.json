@@ -16,8 +16,8 @@
   "deprecated": false,
   "motion": {
     "trigger": "hover",
-    "mechanic": "tilt",
-    "duration": 0.4,
+    "mechanic": "rock",
+    "duration": 1,
     "ease": "easeInOut",
     "stiffness": null
   }

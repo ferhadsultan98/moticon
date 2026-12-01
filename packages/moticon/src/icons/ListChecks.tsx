@@ -1,48 +1,58 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function ListChecks({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g initial="rest" whileHover={reduced ? undefined : "check"}>
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <path d="M13 5h8" />
-        <path d="M13 12h8" />
-        <path d="M13 19h8" />
-        <motion.path
-          variants={{
-            rest: { pathLength: 1 },
-            check: { pathLength: [0, 1], transition: { duration: 0.3, ease: "easeOut", delay: 0 } },
-          }}
-          d="m3 7 2 2 4-4"
-        />
-        <motion.path
-          variants={{
-            rest: { pathLength: 1 },
-            check: { pathLength: [0, 1], transition: { duration: 0.3, ease: "easeOut", delay: 0.15 } },
-          }}
-          d="m3 17 2 2 4-4"
-        />
-      </motion.g>
-    </svg>
-  );
-}
+export const ListChecks = /* @__PURE__ */ createIcon(
+  "ListChecks",
+  [
+    ["path", { d: "M13 5h8" }],
+    ["path", { d: "M13 12h8" }],
+    ["path", { d: "M13 19h8" }],
+    ["path", { d: "m3 7 2 2 4-4" }],
+    ["path", { d: "m3 17 2 2 4-4" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      {
+        nodes: [3],
+        to: { pathLength: [0, 1], opacity: [0, 1] },
+        duration: 0.35,
+        ease: [0.65, 0, 0.35, 1],
+        values: { opacity: { duration: 0.1, ease: "linear" } },
+      },
+      {
+        nodes: [4],
+        to: { pathLength: [0, 1], opacity: [0, 1] },
+        duration: 0.35,
+        ease: [0.65, 0, 0.35, 1],
+        delay: 0.2,
+        values: { opacity: { duration: 0.1, ease: "linear" } },
+      },
+      {
+        nodes: [0],
+        to: { pathLength: [0, 1], opacity: [0, 1] },
+        duration: 0.35,
+        ease: [0.65, 0, 0.35, 1],
+        delay: 0.1,
+        values: { opacity: { duration: 0.1, ease: "linear" } },
+      },
+      {
+        nodes: [1],
+        to: { pathLength: [0, 1], opacity: [0, 1] },
+        duration: 0.35,
+        ease: [0.65, 0, 0.35, 1],
+        delay: 0.18,
+        values: { opacity: { duration: 0.1, ease: "linear" } },
+      },
+      {
+        nodes: [2],
+        to: { pathLength: [0, 1], opacity: [0, 1] },
+        duration: 0.35,
+        ease: [0.65, 0, 0.35, 1],
+        delay: 0.26,
+        values: { opacity: { duration: 0.1, ease: "linear" } },
+      },
+    ],
+  }
+);

@@ -1,60 +1,48 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function Signal({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g initial="rest" whileHover={reduced ? undefined : "bars"}>
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <path d="M2 20h.01" />
-        <motion.path
-          variants={{
-            rest: { opacity: 1 },
-            bars: { opacity: [0.3, 1], transition: { duration: 0.2, delay: 0 } },
-          }}
-          d="M7 20v-4"
-        />
-        <motion.path
-          variants={{
-            rest: { opacity: 1 },
-            bars: { opacity: [0.3, 1], transition: { duration: 0.2, delay: 0.08 } },
-          }}
-          d="M12 20v-8"
-        />
-        <motion.path
-          variants={{
-            rest: { opacity: 1 },
-            bars: { opacity: [0.3, 1], transition: { duration: 0.2, delay: 0.16 } },
-          }}
-          d="M17 20V8"
-        />
-        <motion.path
-          variants={{
-            rest: { opacity: 1 },
-            bars: { opacity: [0.3, 1], transition: { duration: 0.2, delay: 0.24 } },
-          }}
-          d="M22 4v16"
-        />
-      </motion.g>
-    </svg>
-  );
-}
+export const Signal = /* @__PURE__ */ createIcon(
+  "Signal",
+  [
+    ["path", { d: "M2 20h.01" }],
+    ["path", { d: "M7 20v-4" }],
+    ["path", { d: "M12 20v-8" }],
+    ["path", { d: "M17 20V8" }],
+    ["path", { d: "M22 4v16" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      {
+        nodes: [1],
+        origin: [12, 20],
+        to: { scaleY: [1, 1.154, 0.3, 1.196, 0.93, 1] },
+        duration: 0.5,
+        delay: 0,
+      },
+      {
+        nodes: [2],
+        origin: [12, 20],
+        to: { scaleY: [1, 1.154, 0.3, 1.196, 0.93, 1] },
+        duration: 0.5,
+        delay: 0.08,
+      },
+      {
+        nodes: [3],
+        origin: [12, 20],
+        to: { scaleY: [1, 1.154, 0.3, 1.196, 0.93, 1] },
+        duration: 0.5,
+        delay: 0.16,
+      },
+      {
+        nodes: [4],
+        origin: [12, 20],
+        to: { scaleY: [1, 1.154, 0.3, 1.196, 0.93, 1] },
+        duration: 0.5,
+        delay: 0.24,
+      },
+    ],
+  },
+  { kind: "steps", nodes: [1, 2, 3, 4] }
+);

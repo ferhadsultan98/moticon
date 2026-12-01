@@ -49,10 +49,10 @@ In `packages/moticon/src`:
 
 | Edit these | Never hand-edit these (generated on build) |
 |---|---|
-| `icons/<Name>.tsx` — the icon's SVG geometry + reference animation | `index.ts` — the component barrel |
+| `icons/<Name>.tsx` — the icon's SVG nodes + its motion parts | `index.ts` — the component barrel |
 | `icons/<Name>.json` — its metadata (tags, categories, aliases, motion spec) | `registry.ts` — the metadata array |
-| `capabilities.json` — per-icon capability flags | `enhanced/` — the published component layer, generated from `icons/` |
-| | `playground-icons/` |
+| `capabilities.json` — per-icon capability flags | `three/icons.ts` — the 3D set |
+| `core/` — `createIcon`, the runtime every icon uses (change with care) | |
 
 `npm run build:pkg` regenerates the generated files and **fails the build** if:
 
@@ -70,13 +70,18 @@ npm run fix:use-client --workspace=@moticon/react
 ## Adding an icon
 
 1. Add `packages/moticon/src/icons/<Name>.tsx` — PascalCase, matching the file
-   name. Start from the geometry of an existing similar icon; keep the
-   `24×24` viewBox, `size` / `color` / `strokeWidth` props, and the invisible
-   hit-area `<rect>`.
-2. Build the animation on `motion/react`:
-   - use `useReducedMotion()` and skip the animation when it's `true`
-   - pick the trigger that fits — `whileHover` or `whileTap`
+   name: `export const <Name> = createIcon("<Name>", nodes, { mode, parts })`.
+   `nodes` are the icon's SVG elements on the `24×24` grid (Lucide's shapes);
+   start from an existing similar icon.
+2. Write the motion as `parts`: which nodes move, around which `origin`, and
+   their keyframes (`rotate`, `x`, `y`, `scale`, `pathLength`, `opacity`, …).
+   - `mode: "once"` plays and lands at rest — every keyframe list ends on the
+     resting value. `mode: "hold"` leans into a pose while active.
+   - wind up a little, overshoot and settle; let secondary parts follow a beat
+     later with `delay`
    - model the real physical motion (see [The one rule](#the-one-rule))
+   - `createIcon` handles triggers (the button or link around the icon, focus,
+     tap) and reduced motion for you
 3. Add `packages/moticon/src/icons/<Name>.json` with `tags`, `categories`,
    `aliases`, and the `motion` block (`trigger`, `mechanic`, `duration`,
    `ease`). See `icon.schema.json` and any existing `.json` for the shape.
@@ -91,10 +96,9 @@ npm run fix:use-client --workspace=@moticon/react
    ```
    Confirm the build passes and the new icon appears in `src/registry.ts`.
 
-The `enhanced/` layer and the playground are regenerated for you — don't touch
-them. If your icon needs hand-written behaviour beyond what the generator
-produces (for example a stateful morph), open an issue first so a maintainer
-can add it to the generator's `custom` set.
+The barrel, the registry and the 3D set are regenerated for you — don't touch
+them. If your icon needs behaviour that `createIcon` can't express (for example
+a stateful morph), open an issue first.
 
 ## Improving an existing animation
 
@@ -106,7 +110,7 @@ mechanic — and check that reduced-motion still renders a sensible static state
 
 - Icons are decorative by default. In your examples, wrap icon-only controls in
   a real `<button>` with an `aria-label` and give the icon `aria-hidden="true"`.
-- Every icon must respect `prefers-reduced-motion` via `useReducedMotion()` —
+- Every icon must respect `prefers-reduced-motion` (`createIcon` does this) —
   the reduced state must still communicate the icon's meaning, just without the
   motion.
 - Keep stroke contrast in mind; icons inherit `currentColor`.
@@ -128,7 +132,7 @@ All three must pass.
 - [ ] Scope is one thing (one icon, one fix, one doc change)
 - [ ] Only source-of-truth files edited; no generated files hand-edited
 - [ ] The animation is semantic, not a generic scale/rotate/fade preset
-- [ ] `useReducedMotion()` handled; reduced state still communicates meaning
+- [ ] The icon reads correctly at rest (reduced motion shows the still icon)
 - [ ] `.tsx` + `.json` both present (for a new icon)
 - [ ] `npm run typecheck`, `npm run lint`, `npm run build` all pass
 - [ ] Screenshot or short screen recording for any visual change

@@ -1,42 +1,19 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function Mountain({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.path
-        fill="transparent"
-        initial="rest"
-        whileHover={reduced ? undefined : "reveal"}
-        variants={{
-          rest: { pathLength: 1, pathOffset: 0 },
-          reveal: {
-            pathLength: [0, 1],
-            pathOffset: [0, 0],
-            transition: { duration: 0.5, ease: "easeInOut" },
-          },
-        }}
-        d="m8 3 4 8 5-5 5 15H2L8 3z"
-      />
-    </svg>
-  );
-}
+export const Mountain = /* @__PURE__ */ createIcon(
+  "Mountain",
+  [["path", { d: "m8 3 4 8 5-5 5 15H2L8 3z" }]],
+  {
+    mode: "once",
+    parts: [
+      {
+        nodes: "all",
+        origin: [12, 21],
+        to: { scaleY: [1, 0.976, 1.108, 0.97, 1.011, 1] },
+        duration: 0.7,
+      },
+    ],
+  }
+);

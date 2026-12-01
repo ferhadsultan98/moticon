@@ -1,6 +1,2 @@
-export interface MoticonIconProps {
-  size?: number;
-  color?: string;
-  strokeWidth?: number;
-  className?: string;
-}
+// Kept for imports from earlier versions; the props live in core/types.
+export type { MoticonIconProps } from "../core/types";

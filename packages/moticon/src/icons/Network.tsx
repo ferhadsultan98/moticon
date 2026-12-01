@@ -1,52 +1,39 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
-import type { MoticonIconProps } from "./types";
+import { createIcon } from "../core/createIcon";
 
-export function Network({
-  size = 24,
-  color = "currentColor",
-  strokeWidth = 2,
-  ...props
-}: MoticonIconProps) {
-  const reduced = useReducedMotion();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      style={{ overflow: "visible" }}
-      {...props}
-    >
-      <motion.g initial="rest" whileHover={reduced ? undefined : "send"}>
-        <rect x="0" y="0" width="24" height="24" fill="transparent" stroke="none" />
-        <rect x="9" y="2" width="6" height="6" rx="1" />
-        <path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" />
-        <path d="M12 12V8" />
-        <rect x="16" y="16" width="6" height="6" rx="1" />
-        <rect x="2" y="16" width="6" height="6" rx="1" />
-        <motion.circle
-          fill="currentColor"
-          stroke="none"
-          variants={{
-            rest: { cx: 12, cy: 12, opacity: 0 },
-            send: {
-              cx: [12, 5, 12, 19, 12],
-              cy: [12, 19, 12, 19, 12],
-              opacity: [0, 1, 0, 1, 0],
-              transition: { duration: 0.8, ease: "easeInOut" },
-            },
-          }}
-          cx="12"
-          cy="12"
-          r="1.5"
-        />
-      </motion.g>
-    </svg>
-  );
-}
+export const Network = /* @__PURE__ */ createIcon(
+  "Network",
+  [
+    ["rect", { rx: "1", x: "9", y: "2", width: "6", height: "6" }],
+    ["path", { d: "M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" }],
+    ["path", { d: "M12 12V8" }],
+    ["rect", { rx: "1", x: "16", y: "16", width: "6", height: "6" }],
+    ["rect", { rx: "1", x: "2", y: "16", width: "6", height: "6" }],
+  ],
+  {
+    mode: "once",
+    parts: [
+      {
+        nodes: [0],
+        origin: [12, 5],
+        to: { scale: [1, 0.906, 1.27, 0.933, 1.027, 1] },
+        duration: 0.45,
+      },
+      {
+        nodes: [4],
+        origin: [5, 19],
+        to: { scale: [1, 0.906, 1.27, 0.933, 1.027, 1] },
+        duration: 0.45,
+        delay: 0.12,
+      },
+      {
+        nodes: [3],
+        origin: [19, 19],
+        to: { scale: [1, 0.906, 1.27, 0.933, 1.027, 1] },
+        duration: 0.45,
+        delay: 0.24,
+      },
+    ],
+  }
+);
