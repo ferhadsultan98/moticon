@@ -157,24 +157,30 @@ jobs:
             exit 0
           fi
 
+          # A freshly published version can take a few minutes to show up in
+          # `npm view` (registry/CDN caching). Until it does, `npm view` exits
+          # non-zero and prints an error object on stdout, so only parse its
+          # output when it succeeded, and keep retrying for up to ~5 minutes.
+          attempts=10
           fail=0
           while read -r pkg dir ver; do
             found=0
-            for attempt in 1 2 3 4 5; do
-              json="$(npm view "$pkg@$ver" --json 2>/dev/null || echo '{}')"
-              if node -e "
-                const j = JSON.parse(process.argv[1]);
-                process.exit(j.dist && j.dist.attestations ? 0 : 1);
-              " "$json"; then
+            for attempt in $(seq 1 "$attempts"); do
+              if json="$(npm view "$pkg@$ver" dist.attestations --json --prefer-online 2>/dev/null)" \
+                && [ -n "$json" ] \
+                && node -e "
+                  const j = JSON.parse(process.argv[1]);
+                  process.exit(j && j.url && j.provenance ? 0 : 1);
+                " "$json"; then
                 echo "$pkg@$ver — provenance attestations present"
                 found=1
                 break
               fi
-              echo "$pkg@$ver — attestations not visible yet (attempt $attempt/5)"
-              sleep 10
+              echo "$pkg@$ver — attestations not visible yet (attempt $attempt/$attempts)"
+              sleep 30
             done
             if [ "$found" -eq 0 ]; then
-              echo "$pkg@$ver — provenance attestations MISSING after 5 attempts" >&2
+              echo "$pkg@$ver — provenance attestations MISSING after $attempts attempts" >&2
               fail=1
             fi
           done < published.txt
