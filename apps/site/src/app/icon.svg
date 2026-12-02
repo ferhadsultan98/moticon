@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="3.5 3.5 25 25" fill="none">
+  <title>moticon</title>
+  <style>svg{color:#0A8A55}@media (prefers-color-scheme:dark){svg{color:#3DFF9E}}</style>
+  <g stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 22.5V13a3.5 3.5 0 0 1 7 0v9.5M20 13a3.5 3.5 0 0 1 7 0v9.5"/>
+    <path d="M6.15 13.25H9.15"/>
+    <path d="M5.15 17.5H9.15" stroke-opacity=".5"/>
+    <path d="M5.15 21.75H9.15" stroke-opacity=".22"/>
+  </g>
+</svg>

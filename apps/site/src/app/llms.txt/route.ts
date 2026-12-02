@@ -1,5 +1,5 @@
 import { SITE_URL, REPO_URL, NPM_URL } from "@/lib/site";
-import { DOC_PAGES } from "@/lib/docs";
+import { DOC_SECTIONS } from "@/lib/docs";
 
 /**
  * /llms.txt — a short, plain-text map of the project for AI coding agents.
@@ -14,7 +14,8 @@ export function GET() {
 
 > Open-source animated React icons. Each icon's animation models the real
 > physical motion of the object (a bell rings, a heart beats), not a generic
-> scale or rotate tween. TypeScript, tree-shakeable, respects
+> scale or rotate tween, and plays from the button or link it sits in. The
+> same set also comes in 3D. TypeScript, tree-shakeable, respects
 > prefers-reduced-motion, Next.js App Router compatible.
 
 ## Install
@@ -24,9 +25,17 @@ npm install @moticon/react motion
 import { Bell } from "@moticon/react";
 <Bell size={24} />
 
+## 3D icons (need three)
+
+npm install @moticon/react motion three
+
+import { Bell } from "@moticon/react/3d";
+<Bell size={120} />
+
 ## Links
 
 - Icon catalog: ${SITE_URL}/icons
+- 3D icons: ${SITE_URL}/3d
 - Documentation: ${SITE_URL}/docs
 - npm package: ${NPM_URL}
 - Source: ${REPO_URL}
@@ -34,13 +43,14 @@ import { Bell } from "@moticon/react";
 
 ## Docs
 
-${DOC_PAGES.map((d) => `- ${d.title}: ${SITE_URL}/docs/${d.slug}`).join("\n")}
+${DOC_SECTIONS.map((d) => `- ${d.title}: ${SITE_URL}/docs#${d.anchor}`).join("\n")}
 
 ## Per-icon pages
 
 Every icon has a page at ${SITE_URL}/icons/<Name> (PascalCase, e.g.
 ${SITE_URL}/icons/Bell) with its metadata, animation spec, install snippet and
-related icons.
+related icons, and a 3D page at ${SITE_URL}/3d/<Name> with PNG and GLB
+downloads.
 `;
 
   return new Response(body, {

@@ -93,7 +93,7 @@ export function SelectMenu({
         aria-expanded={open}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={handleKeyDown}
-        className={`flex w-full items-center justify-between gap-3 rounded-lg border bg-surface px-3 py-2.5 font-mono text-xs text-foreground transition-colors ${
+        className={`flex h-10 w-full items-center justify-between gap-3 rounded-xl border bg-surface px-3 text-sm text-foreground transition-colors ${
           open ? "border-accent" : "border-border hover:border-border-strong"
         }`}
       >
@@ -111,7 +111,7 @@ export function SelectMenu({
           ref={listRef}
           role="listbox"
           aria-label={ariaLabel}
-          className="custom-scrollbar absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-64 overflow-y-auto rounded-lg border border-border-strong bg-surface-raised p-1 shadow-[0_18px_50px_rgba(0,0,0,0.35)]"
+          className="custom-scrollbar absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-72 overflow-y-auto rounded-xl border border-border-strong bg-surface p-1 shadow-[var(--shadow-lg)]"
         >
           {options.map((option, index) => (
             <button
@@ -125,9 +125,9 @@ export function SelectMenu({
                 onChange(option.value);
                 setOpen(false);
               }}
-              className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left font-mono text-xs transition-colors ${
+              className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
                 highlighted === index
-                  ? "bg-accent-dim text-accent"
+                  ? "bg-surface-raised text-foreground"
                   : "text-muted hover:text-foreground"
               }`}
             >

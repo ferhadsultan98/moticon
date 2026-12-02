@@ -1,226 +1,341 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { Check, Copy, RefreshCw } from "@moticon/react";
-import { iconComponents } from "@/lib/icon-components";
-import { iconMeta } from "@/lib/icons";
+import { useMemo, useRef, useState } from "react";
+import { ArrowRight, Check, Copy, Download, RefreshCw, type MoticonHandle } from "@moticon/react";
+import { iconComponents, iconMeta } from "@/lib/icons";
 import { SelectMenu } from "@/components/SelectMenu";
-import { AutoAnimateIcon } from "@/components/AutoAnimateIcon";
-import { Breadcrumb } from "@/components/Breadcrumb";
 import { SyntaxCode } from "@/components/SyntaxCode";
+import { MotionTimeline } from "@/components/MotionTimeline";
+import { useAutoReplay } from "@/components/useAutoReplay";
+import { Icon3D, type Icon3DHandle } from "@/components/three/Icon3D";
+import { code3D, downloadGlb, downloadPng } from "@/components/three/download";
+import { useReplay3D } from "@/components/three/useReplay3D";
+import { colorsFor, PALETTE } from "@/lib/palette";
 
-const featuredNames = [
-  "Bell",
-  "CalendarClock",
-  "Heart",
-  "Rocket",
-  "CloudRain",
-  "Sparkles",
-  "Settings",
-  "Download",
+const SWATCHES = Array.from(new Set(Object.values(PALETTE).map((p) => p.color))).slice(0, 10);
+
+const featuredNames = ["Bell", "CalendarClock", "Heart", "Rocket", "CloudRain", "Sparkles", "Settings", "Download", "Trash", "Box", "Wifi", "Gauge"];
+
+const SURFACES = [
+  { value: "surface", label: "Page" },
+  { value: "#0b0e14", label: "Ink" },
+  { value: "#ffffff", label: "White" },
+  { value: "#0f2a1d", label: "Forest" },
 ];
 
 export function Playground() {
+  const [mode, setMode] = useState<"flat" | "3d">("flat");
   const [name, setName] = useState("CalendarClock");
-  const [size, setSize] = useState(112);
-  const [strokeWidth, setStrokeWidth] = useState(2);
-  const [color, setColor] = useState("#3dff9e");
-  const [background, setBackground] = useState("#ffffff");
-  const [resetKey, setResetKey] = useState(0);
+  const [size, setSize] = useState(128);
+  const [strokeWidth, setStrokeWidth] = useState(1.75);
+  const [color, setColor] = useState("");
+  const [speed, setSpeed] = useState(1);
+  const [loop, setLoop] = useState(false);
+  const [level, setLevel] = useState(0.6);
+  const [surface, setSurface] = useState("surface");
   const [copied, setCopied] = useState(false);
+  const stage = useRef<MoticonHandle>(null);
+  const stage3d = useRef<Icon3DHandle>(null);
+  const box = useRef<HTMLButtonElement>(null);
+  // 3D color per icon: starts at the icon's category color, like the 3D pages.
+  const [color3d, setColor3d] = useState<string | null>(null);
+  const [built, setBuilt] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
-  const meta = useMemo(
-    () => iconMeta.find((item) => item.name === name) ?? iconMeta[0],
-    [name]
-  );
-  const code = `import { ${name} } from "@moticon/react";\n\n<${name}\n  size={${size}}\n  color="${color}"\n  strokeWidth={${strokeWidth}}\n/>`;
+  const meta = useMemo(() => iconMeta.find((item) => item.name === name) ?? iconMeta[0], [name]);
+  const Icon = iconComponents[meta.name];
+  const is3d = mode === "3d";
+  const replayFlat = useAutoReplay(stage, Icon.motion.mode, is3d || loop ? null : 2600, `${name}-${speed}-${loop}-${mode}`);
+  const replay3d = useReplay3D(stage3d, box, { hold: Icon.motion.mode === "hold", ready: is3d && built, key: `${name}-${speed}` });
+  const replay = is3d ? replay3d : replayFlat;
+  const base = colorsFor(meta.category);
+  const shapeColor = color3d ?? base.color;
+
+  function pick(next: string) {
+    setName(next);
+    setColor3d(null);
+    setBuilt(false);
+  }
+
+  function switchMode(next: "flat" | "3d") {
+    setMode(next);
+    setBuilt(false);
+  }
+
+  async function exportGlb() {
+    setExporting(true);
+    try {
+      await downloadGlb(stage3d.current, meta.name);
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  const props = [
+    `size={${size}}`,
+    `strokeWidth={${strokeWidth}}`,
+    color ? `color="${color}"` : null,
+    speed !== 1 ? `speed={${speed}}` : null,
+    Icon.levels ? `value={${level}}` : null,
+    loop ? "animate loop" : null,
+  ].filter(Boolean);
+  const code = is3d
+    ? code3D(meta.name, { color: color3d && color3d !== base.color ? color3d : undefined, speed })
+    : `import { ${meta.name} } from "@moticon/react";\n\n<${meta.name}\n  ${props.join("\n  ")}\n/>`;
+  const darkStage = surface === "#0b0e14" || surface === "#0f2a1d";
 
   function copyCode() {
-    navigator.clipboard.writeText(code);
+    navigator.clipboard.writeText(code).catch(() => {});
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1200);
   }
 
   return (
-    <main className="mx-auto w-full min-w-0 max-w-6xl px-4 pb-12 pt-16 sm:px-6 sm:pb-16 sm:pt-20">
-      <Breadcrumb
-        items={[{ label: "Home", href: "/" }, { label: "Playground" }]}
-      />
-      <div className="mb-10 max-w-2xl">
-        <p className="mb-2 font-mono text-xs uppercase tracking-widest text-accent">
-          motion laboratory
-        </p>
-        <h1 className="text-3xl font-medium tracking-tight sm:text-4xl">
-          Tune it. Trigger it. Ship it.
-        </h1>
-        <p className="mt-3 text-sm leading-6 text-muted sm:text-base">
-          Explore every icon against real sizes, colors and surfaces. The code
-          stays in sync with your choices.
+    <main className="mx-auto w-full min-w-0 max-w-7xl px-4 pb-20 pt-12 sm:px-6 sm:pt-16">
+      <div className="mb-8 max-w-2xl">
+        <p className="eyebrow">Playground</p>
+        <h1 className="font-display mt-3 text-4xl font-bold tracking-[-0.035em] sm:text-5xl">Tune it, then copy it.</h1>
+        <p className="mt-3 text-base leading-7 text-muted">
+          Try any icon, flat or in 3D, at real sizes, colors, speeds and backgrounds. The code below follows every change.
         </p>
       </div>
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-[minmax(0,1.35fr)_360px]">
-        <section className="min-w-0 bg-background">
-          <div
-            className="preview-grid flex min-h-[320px] items-center justify-center p-4 sm:min-h-[420px] sm:p-8 lg:min-h-[470px]"
-            style={{ backgroundColor: background }}
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
+        <section className="card min-w-0 overflow-hidden">
+          <button
+            ref={box}
+            type="button"
+            onClick={replay}
+            aria-label={`Replay ${meta.name}`}
+            className={`relative flex min-h-[340px] w-full items-center justify-center sm:min-h-[480px] ${
+              surface === "surface" ? "motion-preview-surface text-foreground" : `preview-grid ${darkStage ? "text-white" : "text-[#0b0e14]"}`
+            }`}
+            style={surface === "surface" ? undefined : { backgroundColor: surface }}
           >
-            <div
-              key={resetKey}
-              className="flex h-52 w-52 max-w-full items-center justify-center rounded-xl text-white sm:h-60 sm:w-60"
-            >
-              <AutoAnimateIcon
-                name={name}
-                size={size}
-                color={color}
-                strokeWidth={strokeWidth}
-                replayKey={resetKey}
-                interval={2600}
+            {is3d ? (
+              <Icon3D
+                key={meta.name}
+                ref={stage3d}
+                name={meta.name}
+                color={shapeColor}
+                accent={shapeColor === base.color ? base.accent : shapeColor}
+                speed={speed}
+                trigger="none"
+                fallbackSize={120}
+                onBuilt={() => setBuilt(true)}
+                className="aspect-square w-full max-w-[460px]"
               />
-            </div>
-          </div>
-          <div className="flex flex-col items-start gap-4 border-t border-border bg-surface px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5">
-            <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider">
-              <span className="rounded-lg bg-accent-dim px-2.5 py-1 text-accent">
-                {meta.mechanic}
-              </span>
-              <span className="rounded-lg border border-border px-2.5 py-1 text-muted">
-                {meta.trigger}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setResetKey((key) => key + 1)}
-              className="flex items-center gap-2 font-mono text-xs text-muted transition-colors hover:text-accent"
-            >
-              <RefreshCw size={14} /> Reset preview
-            </button>
-          </div>
-        </section>
-
-        <aside className="min-w-0 space-y-6 bg-surface p-4 sm:p-6">
-          <div>
-            <span className="mb-2 block font-mono text-xs text-muted">Icon</span>
-            <SelectMenu
-              value={name}
-              onChange={setName}
-              ariaLabel="Select an icon"
-              options={iconMeta.map((item) => ({
-                value: item.name,
-                label: item.name,
-              }))}
-            />
-          </div>
-
-          <RangeControl
-            label="Size"
-            value={`${size}px`}
-            min={24}
-            max={180}
-            step={1}
-            current={size}
-            onChange={setSize}
-          />
-          <RangeControl
-            label="Stroke width"
-            value={String(strokeWidth)}
-            min={0.5}
-            max={4}
-            step={0.25}
-            current={strokeWidth}
-            onChange={setStrokeWidth}
-          />
-
-          <div>
-            <span className="mb-2 flex items-center justify-between font-mono text-xs text-muted">
-              <span>Icon color</span>
-              <span className="text-foreground">{color}</span>
+            ) : (
+              <Icon
+                key={meta.name}
+                ref={stage}
+                size={size}
+                strokeWidth={strokeWidth}
+                color={color || undefined}
+                speed={speed}
+                animate={loop}
+                value={Icon.levels ? level : undefined}
+                loop={loop}
+                trigger="none"
+              />
+            )}
+            <span className="absolute bottom-4 left-4 flex items-center gap-1.5 rounded-lg bg-surface/85 px-2.5 py-1 text-xs text-muted backdrop-blur">
+              <RefreshCw size={12} trigger="none" /> Click to replay
             </span>
-            <input
-              type="color"
-              value={color}
-              onChange={(event) => setColor(event.target.value)}
-              className="h-10 w-full cursor-pointer rounded-md border border-border bg-background p-1"
-            />
-          </div>
-
-          <div>
-            <span className="mb-2 block font-mono text-xs text-muted">
-              Preview surface
-            </span>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                ["#0a0a0b", "Dark"],
-                ["#ffffff", "Light"],
-                ["#173d2d", "Tint"],
-              ].map(([value, label]) => (
+          </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
+            <Link href={`${is3d ? "/3d" : "/icons"}/${meta.name}`} className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
+              Open {meta.name} <ArrowRight size={14} />
+            </Link>
+            <div className="flex gap-1.5" role="group" aria-label="Preview background">
+              {SURFACES.map((option) => (
                 <button
-                  key={value}
+                  key={option.value}
                   type="button"
-                  onClick={() => setBackground(value)}
-                  className={`rounded-md border px-2 py-2 font-mono text-[10px] transition-colors ${
-                    background === value
-                      ? "border-accent text-accent"
-                      : "border-border text-muted hover:border-border-strong"
+                  onClick={() => setSurface(option.value)}
+                  aria-label={`${option.label} background`}
+                  aria-pressed={surface === option.value}
+                  className={`h-7 w-7 rounded-lg border transition-transform hover:scale-105 ${
+                    surface === option.value ? "border-foreground ring-2 ring-foreground/15" : "border-border-strong"
                   }`}
-                >
-                  {label}
-                </button>
+                  style={{ background: option.value === "surface" ? "var(--background)" : option.value }}
+                />
               ))}
             </div>
           </div>
+        </section>
 
-          <Link
-            href={`/icons/${name}`}
-            className="block text-center font-mono text-xs text-muted transition-colors hover:text-accent"
-          >
-            Open {name} detail →
-          </Link>
+        <aside className="card min-w-0 space-y-5 p-5 sm:p-6">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-raised p-1" role="group" aria-label="Icon style">
+            {(["flat", "3d"] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => switchMode(value)}
+                aria-pressed={mode === value}
+                className={`h-9 rounded-lg text-sm font-medium transition-colors ${
+                  mode === value ? "bg-surface text-foreground shadow-[var(--shadow)]" : "text-muted hover:text-foreground"
+                }`}
+              >
+                {value === "flat" ? "Flat" : "3D"}
+              </button>
+            ))}
+          </div>
+          <div>
+            <span className="mb-2 block text-sm text-muted">Icon</span>
+            <SelectMenu
+              value={name}
+              onChange={pick}
+              ariaLabel="Select an icon"
+              options={iconMeta.map((item) => ({ value: item.name, label: item.name }))}
+            />
+          </div>
+          {!is3d && <Range label="Size" value={`${size}px`} min={24} max={200} step={2} current={size} onChange={setSize} />}
+          {!is3d && (
+            <Range label="Stroke" value={strokeWidth.toFixed(2)} min={0.75} max={3} step={0.25} current={strokeWidth} onChange={setStrokeWidth} />
+          )}
+          <Range label="Speed" value={`${speed.toFixed(2)}×`} min={0.5} max={2} step={0.25} current={speed} onChange={setSpeed} />
+          {is3d && (
+            <div>
+              <span className="mb-2 flex items-center justify-between text-sm">
+                <span className="text-muted">Color</span>
+                <span className="num">{shapeColor}</span>
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {[base.color, ...SWATCHES.filter((s) => s !== base.color)].slice(0, 9).map((swatch) => (
+                  <button
+                    key={swatch}
+                    type="button"
+                    onClick={() => setColor3d(swatch)}
+                    aria-label={`Color ${swatch}`}
+                    aria-pressed={shapeColor === swatch}
+                    className={`h-8 w-8 rounded-full border-2 transition-transform hover:scale-110 ${
+                      shapeColor === swatch ? "border-foreground" : "border-transparent"
+                    }`}
+                    style={{ background: swatch }}
+                  />
+                ))}
+                <input
+                  id="playground-color-3d"
+                  type="color"
+                  value={shapeColor}
+                  onChange={(event) => setColor3d(event.target.value)}
+                  aria-label="Custom 3D color"
+                  className="h-8 w-10 cursor-pointer rounded-lg border border-border bg-transparent p-0.5"
+                />
+              </div>
+            </div>
+          )}
+          {!is3d && Icon.levels && (
+            <Range label="Level (value)" value={level.toFixed(2)} min={0} max={1} step={0.01} current={level} onChange={setLevel} />
+          )}
+          {!is3d && (
+          <>
+          <div>
+            <span className="mb-2 flex items-center justify-between text-sm">
+              <span className="text-muted">Color</span>
+              <span className="num">{color || "currentColor"}</span>
+            </span>
+            <div className="flex items-center gap-2">
+              <input
+                id="playground-color"
+                type="color"
+                value={/^#[0-9a-f]{6}$/i.test(color) ? color : "#0a8a55"}
+                onChange={(event) => setColor(event.target.value)}
+                aria-label="Pick icon color"
+                className="h-10 w-12 cursor-pointer rounded-xl border border-border bg-transparent p-1"
+              />
+              <input
+                id="playground-color-text"
+                value={color}
+                placeholder="currentColor"
+                onChange={(event) => setColor(event.target.value)}
+                aria-label="Icon color value"
+                className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 font-mono text-sm focus:border-accent"
+              />
+            </div>
+          </div>
+          <label className="flex items-center justify-between gap-3 rounded-xl bg-surface-raised px-3 py-2.5 text-sm">
+            <span>
+              <span className="block font-medium">Loop</span>
+              <span className="block text-xs text-muted">Keeps playing, like a status icon</span>
+            </span>
+            <input id="playground-loop" type="checkbox" checked={loop} onChange={(event) => setLoop(event.target.checked)} className="h-5 w-5 accent-[var(--accent)]" />
+          </label>
+          </>
+          )}
+          <div>
+            <p className="mb-3 text-sm font-semibold">Timeline</p>
+            <MotionTimeline motion={Icon.motion} speed={speed} />
+          </div>
         </aside>
       </div>
 
-      <section className="code-editor mt-6 min-w-0 overflow-hidden rounded-xl">
-        <div className="code-editor-toolbar flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
-          <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
-            Generated code
-          </span>
-          <button
-            type="button"
-            onClick={copyCode}
-            className="flex items-center gap-2 font-mono text-xs text-muted transition-colors hover:text-accent"
-          >
-            {copied ? <Check size={14} /> : <Copy size={14} />}
-            {copied ? "Copied" : "Copy code"}
-          </button>
+      <section className="code-editor mt-4 min-w-0 overflow-hidden">
+        <div className="code-editor-toolbar flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+          <span className="font-mono text-xs text-muted">{meta.name}.tsx</span>
+          <div className="flex items-center gap-4">
+            {is3d && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => downloadPng(stage3d.current, meta.name)}
+                  disabled={!built}
+                  className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground disabled:opacity-40"
+                >
+                  <Download size={13} /> PNG
+                </button>
+                <button
+                  type="button"
+                  onClick={exportGlb}
+                  disabled={!built || exporting}
+                  className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground disabled:opacity-40"
+                >
+                  <Download size={13} /> {exporting ? "Exporting…" : "GLB"}
+                </button>
+              </>
+            )}
+            <button type="button" onClick={copyCode} className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground">
+              {copied ? <Check size={13} trigger="none" /> : <Copy size={13} />}
+              {copied ? "Copied" : "Copy code"}
+            </button>
+          </div>
         </div>
-        <pre className="custom-scrollbar max-w-full overflow-x-auto p-4 font-mono text-xs leading-6 sm:p-5 sm:text-sm sm:leading-7">
+        <pre className="custom-scrollbar max-w-full overflow-x-auto p-5 font-mono text-[13px] leading-7">
           <SyntaxCode code={code} language="tsx" />
         </pre>
+        {is3d && (
+          <p className="border-t border-border px-5 py-3 text-xs text-muted">
+            3D icons come from <code className="font-mono">@moticon/react/3d</code> and need three.js:{" "}
+            <code className="font-mono">npm install @moticon/react motion three</code>. The PNG and GLB buttons export this icon as files.
+          </p>
+        )}
       </section>
 
-      <section className="mt-14">
-        <p className="mb-4 font-mono text-xs uppercase tracking-widest text-accent">
-          quick picks
-        </p>
-        <div className="grid grid-cols-2 gap-2 min-[400px]:grid-cols-4 sm:grid-cols-8">
-          {featuredNames.map((featuredName) => {
-            const FeaturedIcon = iconComponents[featuredName];
+      <section className="mt-12">
+        <h2 className="font-display mb-4 text-2xl font-bold tracking-[-0.02em]">Quick picks</h2>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-12">
+          {featuredNames.map((featured) => {
+            const FeaturedIcon = iconComponents[featured];
+            const active = name === featured;
             return (
               <button
-                key={featuredName}
+                key={featured}
                 type="button"
-                onClick={() => setName(featuredName)}
-                className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-lg border p-2 transition-colors ${
-                  name === featuredName
-                    ? "border-accent bg-accent-dim text-accent"
-                    : "border-border bg-surface text-muted hover:border-border-strong hover:text-foreground"
-                }`}
+                onClick={() => pick(featured)}
+                aria-pressed={active}
+                className={`icon-tile ${active ? "border-foreground bg-surface" : "border-border bg-surface"}`}
               >
-                <FeaturedIcon size={26} />
-                <span className="max-w-full truncate font-mono text-[9px]">
-                  {featuredName}
+                <span className="icon-tile-glyph">
+                  {is3d ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={`/3d/${featured}.webp`} alt="" width={40} height={40} className="h-10 w-10" />
+                  ) : (
+                    <FeaturedIcon size={26} strokeWidth={1.75} />
+                  )}
                 </span>
+                <span className="w-full truncate text-center text-xs text-muted">{featured}</span>
               </button>
             );
           })}
@@ -230,7 +345,7 @@ export function Playground() {
   );
 }
 
-function RangeControl({
+function Range({
   label,
   value,
   min,
@@ -249,19 +364,11 @@ function RangeControl({
 }) {
   return (
     <label className="block">
-      <span className="mb-2 flex items-center justify-between font-mono text-xs text-muted">
-        <span>{label}</span>
-        <span className="text-foreground">{value}</span>
+      <span className="mb-2 flex items-center justify-between text-sm">
+        <span className="text-muted">{label}</span>
+        <span className="num">{value}</span>
       </span>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={current}
-        onChange={(event) => onChange(Number(event.target.value))}
-        className="w-full accent-[var(--accent)]"
-      />
+      <input type="range" min={min} max={max} step={step} value={current} onChange={(event) => onChange(Number(event.target.value))} className="w-full" />
     </label>
   );
 }

@@ -1,68 +1,62 @@
-"use client";
-
 import Link from "next/link";
-import Image from "next/image";
-import { REPO_URL, NPM_URL } from "@/lib/site";
-import { trackEvent } from "@/lib/analytics";
+import { Logo } from "@/components/Header";
+import { GITHUB_URL } from "@/lib/site";
 
-const MCP_URL = "https://www.npmjs.com/package/@moticon/mcp";
+const COLUMNS = [
+  {
+    title: "Library",
+    links: [
+      { href: "/icons", label: "All icons" },
+      { href: "/3d", label: "3D icons" },
+      { href: "/playground", label: "Playground" },
+      { href: "/examples", label: "Examples" },
+    ],
+  },
+  {
+    title: "Developers",
+    links: [
+      { href: "/docs", label: "Documentation" },
+      { href: "/changelog", label: "Changelog" },
+      { href: GITHUB_URL, label: "GitHub", external: true },
+    ],
+  },
+];
 
 export function Footer() {
   return (
     <footer className="mt-auto border-t border-border">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-10 font-mono text-xs text-muted sm:flex-row sm:px-6">
-        <span className="flex items-center gap-2">
-          <Image
-            src="/logo.png"
-            alt=""
-            width={1190}
-            height={807}
-            className="h-4 w-auto opacity-80"
-          />
-          moticon · MIT license
-        </span>
-        <div className="flex flex-wrap justify-center gap-x-6 gap-y-3">
-          <Link href="/icons" className="transition-colors hover:text-accent">
-            Icons
-          </Link>
-          <Link href="/docs" className="transition-colors hover:text-accent">
-            Docs
-          </Link>
-          <Link href="/playground" className="transition-colors hover:text-accent">
-            Playground
-          </Link>
-          <Link href="/examples" className="transition-colors hover:text-accent">
-            Examples
-          </Link>
-          <Link href="/changelog" className="transition-colors hover:text-accent">
-            Changelog
-          </Link>
-          <a
-            href={REPO_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => trackEvent("github_cta", { from: "footer" })}
-            className="transition-colors hover:text-accent"
-          >
-            GitHub
-          </a>
-          <a
-            href={NPM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => trackEvent("npm_cta", { from: "footer" })}
-            className="transition-colors hover:text-accent"
-          >
-            npm
-          </a>
-          <a
-            href={MCP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="transition-colors hover:text-accent"
-          >
-            MCP
-          </a>
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
+        <div className="max-w-sm">
+          <Logo />
+          <p className="mt-4 text-sm leading-6 text-muted">
+            Animated React icons with motion written for each object, plus a 3D set you can export as PNG or GLB. Icon shapes from Lucide. MIT licensed.
+          </p>
+        </div>
+        {COLUMNS.map((column) => (
+          <div key={column.title}>
+            <p className="text-sm font-semibold text-foreground">{column.title}</p>
+            <ul className="mt-4 space-y-3 text-sm">
+              {column.links.map((link) => (
+                <li key={link.label}>
+                  {"external" in link ? (
+                    <a href={link.href} target="_blank" rel="noreferrer" className="text-muted transition-colors hover:text-foreground">
+                      {link.label}
+                    </a>
+                  ) : (
+                    <Link href={link.href} className="text-muted transition-colors hover:text-foreground">
+                      {link.label}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="border-t border-border">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-faint sm:flex-row sm:justify-between sm:px-6">
+          <span>© 2026 Farhad Sultanov</span>
+          <span>Respects reduced-motion settings</span>
         </div>
       </div>
     </footer>

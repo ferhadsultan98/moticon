@@ -1,0 +1,225 @@
+"use client";
+
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { iconMeta } from "@/lib/icons";
+import { IconCell } from "@/components/IconCell";
+import { SelectMenu } from "@/components/SelectMenu";
+import Link from "next/link";
+import { ArrowRight, Search, X } from "@moticon/react";
+
+const CATEGORIES = [...new Set(iconMeta.map((item) => item.category))].sort();
+const MECHANICS = [...new Set(iconMeta.map((item) => item.mechanic))].sort();
+const COUNTS = iconMeta.reduce<Record<string, number>>((acc, item) => {
+  acc[item.category] = (acc[item.category] ?? 0) + 1;
+  return acc;
+}, {});
+
+/** What the home page shows before anyone searches: the icons people reach for most. */
+const FEATURED = [
+  "Bell", "Heart", "Search", "Settings", "Mail", "Trash", "Download", "Upload", "Check", "X",
+  "Plus", "ArrowRight", "Home", "User", "Calendar", "Clock", "Camera", "Lock", "Star", "Send",
+  "Share", "Copy", "Filter", "Wifi", "Battery", "Rocket", "CloudRain", "Sun", "Moon", "Sparkles",
+];
+
+export function IconBrowser({
+  full = false,
+  autoFocus = false,
+  limit,
+}: {
+  /** The full catalogue page adds mechanic filter, sort and URL category. */
+  full?: boolean;
+  autoFocus?: boolean;
+  /** Show at most this many icons and link to the full catalogue for the rest. */
+  limit?: number;
+}) {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("all");
+  const [mechanic, setMechanic] = useState("all");
+  const [sort, setSort] = useState<"name" | "mechanic">("name");
+  const [size, setSize] = useState(28);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!full) return;
+    const params = new URLSearchParams(window.location.search);
+    const initial = params.get("category");
+    const q = params.get("q");
+    const frame = window.requestAnimationFrame(() => {
+      if (initial && CATEGORIES.includes(initial)) setCategory(initial);
+      if (q) setQuery(q);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [full]);
+
+  useEffect(() => {
+    if (autoFocus && window.matchMedia("(min-width: 768px)").matches) inputRef.current?.focus({ preventScroll: true });
+  }, [autoFocus]);
+
+  // Typing stays instant; the grid catches up right after.
+  const deferredQuery = useDeferredValue(query);
+  const filtered = useMemo(() => {
+    const q = deferredQuery.trim().toLowerCase();
+    return iconMeta
+      .filter(
+        (item) =>
+          (!q ||
+            item.name.toLowerCase().includes(q) ||
+            item.mechanic.toLowerCase().includes(q) ||
+            item.tags.some((tag) => tag.includes(q))) &&
+          (category === "all" || item.category === category) &&
+          (mechanic === "all" || item.mechanic === mechanic)
+      )
+      .toSorted((a, b) =>
+        sort === "name" ? a.name.localeCompare(b.name) : a.mechanic.localeCompare(b.mechanic) || a.name.localeCompare(b.name)
+      );
+  }, [category, mechanic, deferredQuery, sort]);
+
+  const order = useMemo(() => new Map(filtered.map((item, i) => [item.name, i])), [filtered]);
+  const hasFilters = query || category !== "all" || mechanic !== "all";
+
+  // Home page: a short, curated set; searching or picking a category shows the first matches.
+  const limited = useMemo(() => {
+    if (!limit) return null;
+    const pool = !deferredQuery.trim() && category === "all" ? FEATURED.map((n) => iconMeta.find((m) => m.name === n)!).filter(Boolean) : filtered;
+    return pool.slice(0, limit);
+  }, [limit, deferredQuery, category, filtered]);
+  const allHref = (() => {
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    if (category !== "all") params.set("category", category);
+    const s = params.toString();
+    return s ? `/icons?${s}` : "/icons";
+  })();
+
+  function clearFilters() {
+    setQuery("");
+    setCategory("all");
+    setMechanic("all");
+  }
+
+  return (
+    <div>
+      <div className="sticky top-16 z-20 -mx-4 border-b border-transparent bg-background/85 px-4 pb-3 pt-3 backdrop-blur-xl sm:-mx-6 sm:px-6">
+        <label className="flex h-14 items-center gap-3 rounded-2xl border border-border-strong bg-surface px-4 shadow-[var(--shadow)] transition-colors focus-within:border-accent">
+          <Search size={20} className="shrink-0 text-muted" trigger="none" />
+          <input
+            ref={inputRef}
+            id="icon-search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={`Search ${iconMeta.length} icons by name, tag or motion`}
+            className="focus-shell-input min-w-0 flex-1 bg-transparent text-[16px] text-foreground placeholder:text-faint"
+          />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Clear search"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface-raised hover:text-foreground"
+            >
+              <X size={16} trigger="none" />
+            </button>
+          ) : (
+            <span className="num hidden text-sm text-faint sm:inline">{filtered.length} icons</span>
+          )}
+        </label>
+
+        <div className="mt-3 flex items-center gap-3">
+          <div className="no-scrollbar flex min-w-0 flex-1 gap-1.5 overflow-x-auto" role="group" aria-label="Categories">
+            <button type="button" className="chip" aria-pressed={category === "all"} onClick={() => setCategory("all")}>
+              All <span className="chip-count">{iconMeta.length}</span>
+            </button>
+            {CATEGORIES.map((value) => (
+              <button key={value} type="button" className="chip" aria-pressed={category === value} onClick={() => setCategory(value)}>
+                {value} <span className="chip-count">{COUNTS[value]}</span>
+              </button>
+            ))}
+          </div>
+          <label className="hidden shrink-0 items-center gap-2 text-xs text-muted lg:flex">
+            Size
+            <input
+              id="icon-size"
+              type="range"
+              min="20"
+              max="40"
+              step="2"
+              value={size}
+              onChange={(event) => setSize(Number(event.target.value))}
+              className="w-24"
+            />
+            <span className="num w-9 text-foreground">{size}px</span>
+          </label>
+        </div>
+
+        {full && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <SelectMenu
+              value={mechanic}
+              onChange={setMechanic}
+              ariaLabel="Filter by motion"
+              className="w-48"
+              options={[{ value: "all", label: "All motions" }, ...MECHANICS.map((value) => ({ value, label: value }))]}
+            />
+            <SelectMenu
+              value={sort}
+              onChange={(value) => setSort(value as "name" | "mechanic")}
+              ariaLabel="Sort icons"
+              className="w-44"
+              options={[
+                { value: "name", label: "Sort by name" },
+                { value: "mechanic", label: "Sort by motion" },
+              ]}
+            />
+            <span className="num ml-auto text-sm text-muted">{filtered.length} results</span>
+            {hasFilters && (
+              <button type="button" onClick={clearFilters} className="btn btn-ghost btn-sm">
+                Clear filters
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {filtered.length === 0 && (
+        <div className="mt-6 flex flex-col items-center gap-3 rounded-3xl border border-dashed border-border-strong px-6 py-20 text-center">
+          <Search size={28} className="text-faint" />
+          <p className="text-base font-medium">No icon matches &ldquo;{query}&rdquo;</p>
+          <p className="max-w-sm text-sm text-muted">
+            Try a shorter word, a motion like &ldquo;swing&rdquo; or &ldquo;draw&rdquo;, or clear the filters.
+          </p>
+          <button type="button" onClick={clearFilters} className="btn btn-secondary btn-sm mt-2">
+            Clear filters
+          </button>
+        </div>
+      )}
+      {limited ? (
+        <>
+          <div className="mt-4 grid grid-cols-3 gap-1 min-[480px]:grid-cols-5 sm:grid-cols-6 lg:grid-cols-10">
+            {limited.map((meta) => (
+              <IconCell key={meta.name} meta={meta} size={size} />
+            ))}
+          </div>
+          {filtered.length > 0 && (
+            <div className="mt-6 flex flex-col items-center gap-3 text-center">
+              <Link href={allHref} className="btn btn-secondary h-11 rounded-2xl px-6">
+                {hasFilters ? `See all ${filtered.length} matches` : `Browse all ${iconMeta.length} icons`}
+                <ArrowRight size={16} />
+              </Link>
+              <p className="num text-xs text-faint">
+                Showing {limited.length} of {hasFilters ? filtered.length : iconMeta.length}
+              </p>
+            </div>
+          )}
+        </>
+      ) : (
+        /* Every icon stays mounted: filters and sorting only hide and reorder,
+           so typing or switching categories never rebuilds 343 animated icons. */
+        <div className="mt-4 grid grid-cols-3 gap-1 min-[480px]:grid-cols-4 sm:grid-cols-6 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-10">
+          {iconMeta.map((meta) => (
+            <IconCell key={meta.name} meta={meta} size={size} hidden={!order.has(meta.name)} order={order.get(meta.name) ?? 0} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

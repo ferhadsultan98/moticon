@@ -1,65 +1,64 @@
 "use client";
 
 import Link from "next/link";
-import { iconComponents } from "@/lib/icon-components";
-import type { IconMeta } from "@/lib/icons";
-import { AutoAnimateIcon } from "@/components/AutoAnimateIcon";
-import { CopyButton } from "@/components/CopyButton";
+import { memo, useMemo, useState } from "react";
+import { iconComponents, type IconMeta } from "@/lib/icons";
+import { Check, Copy } from "@moticon/react";
+import { trackEvent } from "@/lib/analytics";
 
-export function IconCell({ meta }: { meta: IconMeta }) {
+export const IconCell = memo(function IconCell({
+  meta,
+  size = 28,
+  hidden = false,
+  order,
+}: {
+  meta: IconMeta;
+  size?: number;
+  hidden?: boolean;
+  /** Position in the current sort; the grid reorders with CSS instead of remounting. */
+  order?: number;
+}) {
   const Icon = iconComponents[meta.name];
-  const isTap = meta.trigger === "tap";
+  const [copied, setCopied] = useState(false);
+  // Same element between renders, so showing or hiding a tile never re-renders its animated icon.
+  const glyph = useMemo(() => (Icon ? <Icon size={size} strokeWidth={1.75} /> : null), [Icon, size]);
 
   if (!Icon) return null;
 
-  const snippet = `import { ${meta.name} } from "@moticon/react";\n\n<${meta.name} size={24} />`;
+  function copyCode() {
+    const text = `import { ${meta.name} } from "@moticon/react";\n\n<${meta.name} size={24} />`;
+    navigator.clipboard.writeText(text).catch(() => {});
+    trackEvent("icon_import_copied", { from: "grid" });
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1200);
+  }
 
   return (
     <article
-      className="group relative flex min-w-0 flex-col items-center gap-2 rounded-md border border-transparent p-2 transition-colors hover:border-border hover:bg-surface sm:gap-3 sm:p-3"
-      title={`${meta.name} — ${meta.mechanic} on ${meta.trigger}`}
+      className="icon-tile group"
+      title={`${meta.name} · ${meta.mechanic}`}
+      hidden={hidden}
+      style={order !== undefined ? { order } : undefined}
     >
-      <span
-        className={`absolute right-1 top-1 rounded px-1 py-0.5 font-mono text-[8px] uppercase tracking-wide transition-opacity ${
-          isTap
-            ? "bg-accent-dim text-accent opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-            : "opacity-0"
-        }`}
+      <Link
+        href={`/icons/${meta.name}`}
+        className="flex w-full min-w-0 flex-col items-center gap-3 rounded-xl focus-visible:outline-offset-4"
       >
-        {isTap ? "click" : ""}
-      </span>
-
+        <span className="icon-tile-glyph flex h-12 items-center justify-center">
+          {glyph}
+        </span>
+        <span className="w-full truncate text-center text-[12px] text-muted transition-colors group-hover:text-foreground">
+          {meta.name}
+        </span>
+      </Link>
       <button
         type="button"
-        aria-label={`${meta.trigger} ${meta.name} animation`}
-        className="flex h-11 w-11 items-center justify-center text-foreground/80 transition-colors group-hover:text-accent focus-visible:text-accent sm:h-12 sm:w-12"
+        onClick={copyCode}
+        aria-label={`Copy ${meta.name} code`}
+        className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-lg text-faint transition-all hover:bg-surface-raised hover:text-foreground focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
       >
-        <AutoAnimateIcon
-          name={meta.name}
-          size={48}
-          interval={2800 + (meta.name.length % 7) * 120}
-        />
+        {copied ? <Check size={13} trigger="none" /> : <Copy size={13} trigger="self" />}
       </button>
-
-      <div className="flex w-full min-w-0 items-center justify-center gap-1">
-        <Link
-          href={`/icons/${meta.name}`}
-          className="min-w-0 truncate font-mono text-[10px] text-muted transition-colors hover:text-accent group-hover:text-foreground"
-        >
-          {meta.name}
-        </Link>
-        <CopyButton
-          value={snippet}
-          label=""
-          iconOnly
-          size={11}
-          ariaLabel={`Copy ${meta.name} import code`}
-          variant="inline"
-          event="icon_import_copied"
-          eventDetail={{ from: "icon_grid" }}
-          className="shrink-0 opacity-100 focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-        />
-      </div>
     </article>
   );
-}
+});

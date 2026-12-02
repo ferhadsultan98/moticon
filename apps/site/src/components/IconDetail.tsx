@@ -1,213 +1,284 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { iconMeta } from "@/lib/icons";
-import { AutoAnimateIcon } from "@/components/AutoAnimateIcon";
+import { useMemo, useRef, useState } from "react";
+import { Box, Check, Copy, RefreshCw, type MoticonHandle } from "@moticon/react";
+import { iconComponents, iconMeta, type IconMeta } from "@/lib/icons";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { SyntaxCode } from "@/components/SyntaxCode";
-import { CopyButton } from "@/components/CopyButton";
-import { humanizeName, pageHeading } from "@/lib/icon-copy";
-import { slugify } from "@/lib/site";
+import { MotionTimeline, motionLength } from "@/components/MotionTimeline";
+import { useAutoReplay } from "@/components/useAutoReplay";
+import { trackEvent } from "@/lib/analytics";
+
+const SURFACES = [
+  { value: "surface", label: "Page" },
+  { value: "#0b0e14", label: "Ink" },
+  { value: "#ffffff", label: "White" },
+  { value: "#0f2a1d", label: "Forest" },
+];
 
 export function IconDetail({ name }: { name: string }) {
   const meta = iconMeta.find((item) => item.name === name);
-  const [size, setSize] = useState(96);
-  const [strokeWidth, setStrokeWidth] = useState(2);
-  const [color, setColor] = useState("#3dff9e");
-  const [previewBackground, setPreviewBackground] = useState("#0a0a0b");
+  const Icon = iconComponents[name];
+  const [size, setSize] = useState(120);
+  const [strokeWidth, setStrokeWidth] = useState(1.75);
+  const [color, setColor] = useState("");
+  const [speed, setSpeed] = useState(1);
+  const [surface, setSurface] = useState("surface");
+  const [level, setLevel] = useState(0.6);
+  const [copied, setCopied] = useState<string | null>(null);
+  const stage = useRef<MoticonHandle>(null);
+  const replay = useAutoReplay(stage, Icon?.motion.mode ?? "once", 2600, `${name}-${speed}`);
 
-  if (!meta) return null;
+  const sameCategory = useMemo(
+    () => (meta ? iconMeta.filter((item) => item.category === meta.category && item.name !== name).slice(0, 10) : []),
+    [meta, name]
+  );
+  const sameMotion = useMemo(
+    () => (meta ? iconMeta.filter((item) => item.mechanic === meta.mechanic && item.name !== name).slice(0, 10) : []),
+    [meta, name]
+  );
 
+  if (!meta || !Icon) return null;
+
+  const once = Icon.motion.mode === "once";
+  const length = Math.round((motionLength(Icon.motion) / speed) * 1000);
+  const colorProp = color ? ` color="${color}"` : "";
+  const speedProp = speed !== 1 ? ` speed={${speed}}` : "";
+  const hasLevels = Boolean(Icon.levels);
+  const levelProp = hasLevels ? ` value={${level}}` : "";
   const importCode = `import { ${name} } from "@moticon/react";`;
-  const jsxCode = `<${name} size={${size}} color="${color}" strokeWidth={${strokeWidth}} />`;
+  const jsxCode = `<${name} size={${size}} strokeWidth={${strokeWidth}}${colorProp}${speedProp}${levelProp} />`;
+  const stageBg = surface === "surface" ? undefined : surface;
+  const darkStage = surface === "#0b0e14" || surface === "#0f2a1d";
+  const label = meta.mechanic[0].toUpperCase() + meta.mechanic.slice(1);
+
+  function copy(value: string, key: string) {
+    navigator.clipboard.writeText(value).catch(() => {});
+    trackEvent("icon_import_copied", { from: "icon-page" });
+    setCopied(key);
+    window.setTimeout(() => setCopied(null), 1200);
+  }
 
   return (
-    <main className="mx-auto w-full min-w-0 max-w-6xl px-4 pb-12 pt-16 sm:px-6 sm:pb-16 sm:pt-20">
+    <main className="mx-auto w-full min-w-0 max-w-7xl px-4 pb-20 pt-10 sm:px-6 sm:pt-12">
       <Breadcrumb
         items={[
-          { label: "Home", href: "/" },
           { label: "Icons", href: "/icons" },
-          { label: meta.category, href: `/icons/category/${slugify(meta.category)}` },
+          { label: meta.category, href: `/icons?category=${encodeURIComponent(meta.category)}` },
           { label: name },
         ]}
       />
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
-        <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface">
-          <div
-            className="preview-grid flex min-h-[300px] items-center justify-center p-5 sm:min-h-[420px] sm:p-10"
-            style={{ backgroundColor: previewBackground }}
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-4xl font-bold tracking-[-0.035em] sm:text-5xl">{name}</h1>
+          <p className="mt-2 text-base text-muted">
+            {label} · {once ? "plays once and lands at rest" : "leans into a pose while active"}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/3d/${name}`} className="btn btn-secondary">
+            <Box size={16} /> View in 3D
+          </Link>
+          <button type="button" onClick={() => copy(importCode, "import")} className="btn btn-secondary">
+            {copied === "import" ? <Check size={16} trigger="none" /> : <Copy size={16} />}
+            {copied === "import" ? "Copied" : "Copy import"}
+          </button>
+          <button type="button" onClick={() => copy(`${importCode}\n\n${jsxCode}`, "jsx")} className="btn btn-primary">
+            {copied === "jsx" ? <Check size={16} trigger="none" /> : <Copy size={16} />}
+            {copied === "jsx" ? "Copied" : "Copy JSX"}
+          </button>
+        </div>
+      </div>
+
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
+        <section className="card min-w-0 overflow-hidden">
+          <button
+            type="button"
+            onClick={replay}
+            aria-label={`Replay ${name}`}
+            className={`relative flex min-h-[320px] w-full items-center justify-center sm:min-h-[440px] ${
+              surface === "surface" ? "motion-preview-surface text-foreground" : `preview-grid ${darkStage ? "text-white" : "text-[#0b0e14]"}`
+            }`}
+            style={stageBg ? { backgroundColor: stageBg } : undefined}
           >
-            <div
-              className="flex h-40 w-40 max-w-full items-center justify-center rounded-xl text-white sm:h-48 sm:w-48"
-            >
-              <AutoAnimateIcon
-                name={name}
-                size={size}
-                color={color}
-                strokeWidth={strokeWidth}
-                interval={2600}
-              />
-            </div>
-          </div>
-          <div className="flex flex-col items-start gap-4 border-t border-border px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5">
-            <p className="min-w-0 font-mono text-xs leading-5 text-muted">
-              Auto-replays while visible · {meta.trigger} anytime
-            </p>
-            <div className="flex gap-2">
-              {[
-                ["#0a0a0b", "Dark"],
-                ["#ffffff", "Light"],
-                ["#173d2d", "Tint"],
-              ].map(([value, label]) => (
+            <Icon
+              ref={stage}
+              size={size}
+              strokeWidth={strokeWidth}
+              color={color || undefined}
+              speed={speed}
+              value={hasLevels ? level : undefined}
+              trigger="none"
+            />
+            <span className="absolute bottom-4 left-4 flex items-center gap-1.5 rounded-lg bg-surface/85 px-2.5 py-1 text-xs text-muted backdrop-blur">
+              <RefreshCw size={12} trigger="none" /> Click to replay
+            </span>
+          </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
+            <span className="text-xs text-muted">Replays every few seconds while on screen</span>
+            <div className="flex gap-1.5" role="group" aria-label="Preview background">
+              {SURFACES.map((option) => (
                 <button
-                  key={value}
+                  key={option.value}
                   type="button"
-                  onClick={() => setPreviewBackground(value)}
-                  aria-label={`${label} preview background`}
-                  className={`h-6 w-6 rounded-lg border transition-transform hover:scale-110 ${
-                    previewBackground === value
-                      ? "border-accent ring-2 ring-accent/20"
-                      : "border-border-strong"
+                  onClick={() => setSurface(option.value)}
+                  aria-label={`${option.label} background`}
+                  aria-pressed={surface === option.value}
+                  className={`h-7 w-7 rounded-lg border transition-transform hover:scale-105 ${
+                    surface === option.value ? "border-foreground ring-2 ring-foreground/15" : "border-border-strong"
                   }`}
-                  style={{ backgroundColor: value }}
+                  style={{ background: option.value === "surface" ? "var(--background)" : option.value }}
                 />
               ))}
             </div>
           </div>
         </section>
 
-        <aside className="min-w-0 rounded-xl border border-border bg-surface p-4 sm:p-6">
-          <div className="mb-7">
-            <div className="mb-3 flex flex-wrap gap-2 font-mono text-[10px] uppercase tracking-wider">
-              <Link
-                href={`/icons/category/${slugify(meta.category)}`}
-                className="rounded-lg border border-border px-2.5 py-1 text-muted transition-colors hover:border-border-strong hover:text-foreground"
-              >
-                {meta.category}
-              </Link>
-              <span className="rounded-lg bg-accent-dim px-2.5 py-1 text-accent">
-                {meta.mechanic}
-              </span>
-              <span className="rounded-lg border border-border px-2.5 py-1 text-muted">
-                {meta.trigger}
-              </span>
-              {meta.duration && (
-                <span className="rounded-lg border border-border px-2.5 py-1 text-muted">
-                  {meta.duration}s
-                </span>
-              )}
-            </div>
-            <h1 className="break-words text-2xl font-medium tracking-tight sm:text-3xl">
-              {pageHeading(meta)}
-            </h1>
-            <p className="mt-2 text-sm leading-6 text-muted">
-              <code className="font-mono text-xs text-foreground">{`<${name} />`}</code>{" "}
-              — a {meta.mechanic} animation on {meta.trigger}, from the{" "}
-              {humanizeName(meta.category)} set.
-            </p>
+        <aside className="card min-w-0 space-y-6 p-5 sm:p-6">
+          <div className="grid grid-cols-3 gap-2">
+            <Fact label="Motion" value={meta.mechanic} />
+            <Fact label="Length" value={`${length} ms`} />
+            <Fact label="Plays" value={once ? "Once" : "Pose"} />
           </div>
 
-          <div className="space-y-5">
-            <Control label="Size" value={`${size}px`}>
-              <input
-                type="range"
-                min="24"
-                max="160"
-                value={size}
-                onChange={(event) => setSize(Number(event.target.value))}
-                className="w-full accent-[var(--accent)]"
-              />
-            </Control>
-            <Control label="Stroke" value={String(strokeWidth)}>
-              <input
-                type="range"
-                min="0.5"
-                max="4"
-                step="0.25"
-                value={strokeWidth}
-                onChange={(event) => setStrokeWidth(Number(event.target.value))}
-                className="w-full accent-[var(--accent)]"
-              />
-            </Control>
-            <Control label="Color" value={color}>
-              <div className="flex items-center gap-3">
+          <div className="space-y-4">
+            <Range label="Size" value={`${size}px`} min={24} max={200} step={2} current={size} onChange={setSize} />
+            <Range label="Stroke" value={strokeWidth.toFixed(2)} min={0.75} max={3} step={0.25} current={strokeWidth} onChange={setStrokeWidth} />
+            <Range label="Speed" value={`${speed.toFixed(2)}×`} min={0.5} max={2} step={0.25} current={speed} onChange={setSpeed} />
+            {hasLevels && (
+              <Range label="Level (value)" value={level.toFixed(2)} min={0} max={1} step={0.01} current={level} onChange={setLevel} />
+            )}
+            <div>
+              <span className="mb-2 flex items-center justify-between text-sm">
+                <span className="text-muted">Color</span>
+                <span className="num text-foreground">{color || "currentColor"}</span>
+              </span>
+              <div className="flex items-center gap-2">
                 <input
+                  id="icon-color"
                   type="color"
-                  value={color}
+                  value={/^#[0-9a-f]{6}$/i.test(color) ? color : "#0a8a55"}
                   onChange={(event) => setColor(event.target.value)}
-                  className="h-9 w-12 cursor-pointer rounded border border-border bg-transparent"
+                  className="h-10 w-12 cursor-pointer rounded-xl border border-border bg-transparent p-1"
+                  aria-label="Pick icon color"
                 />
                 <input
+                  id="icon-color-text"
                   value={color}
+                  placeholder="currentColor"
                   onChange={(event) => setColor(event.target.value)}
-                  aria-label="Icon color"
-                  className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs focus:border-accent"
+                  aria-label="Icon color value"
+                  className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 font-mono text-sm focus:border-accent"
                 />
+                {color && (
+                  <button type="button" onClick={() => setColor("")} className="btn btn-ghost btn-sm">
+                    Reset
+                  </button>
+                )}
               </div>
-            </Control>
+            </div>
           </div>
 
-          <div className="mt-7 space-y-2">
-            <CopyButton
-              value={importCode}
-              label="Copy import"
-              variant="ghost"
-              event="icon_import_copied"
-              eventDetail={{ from: "icon_detail" }}
-              className="w-full justify-between"
-            />
-            <CopyButton
-              value={jsxCode}
-              label="Copy JSX"
-              variant="ghost"
-              className="w-full justify-between"
-            />
+          <div>
+            <p className="mb-3 text-sm font-semibold">Timeline</p>
+            <MotionTimeline motion={Icon.motion} speed={speed} />
+          </div>
+
+          <div>
+            <p className="mb-3 text-sm font-semibold">In a button</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn btn-primary">
+                <Icon size={17} speed={speed} /> {label}
+              </button>
+              <button type="button" className="btn btn-secondary px-3" aria-label={name}>
+                <Icon size={17} speed={speed} />
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-muted">Hover or tab to the button, the icon follows.</p>
           </div>
         </aside>
       </div>
 
-      <section className="code-editor mt-6 min-w-0 overflow-hidden rounded-xl">
-        <div className="code-editor-toolbar flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
-          <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
-            Generated component
-          </span>
-          <CopyButton
-            value={`${importCode}\n\n${jsxCode}`}
-            label="Copy"
-            event="icon_import_copied"
-            eventDetail={{ from: "icon_detail_code" }}
-          />
+      <section className="code-editor mt-4 min-w-0 overflow-hidden">
+        <div className="code-editor-toolbar flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+          <span className="font-mono text-xs text-muted">{name}.tsx</span>
+          <button
+            type="button"
+            onClick={() => copy(`${importCode}\n\n${jsxCode}`, "code")}
+            className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground"
+          >
+            {copied === "code" ? <Check size={13} trigger="none" /> : <Copy size={13} />}
+            {copied === "code" ? "Copied" : "Copy"}
+          </button>
         </div>
-        <pre className="custom-scrollbar max-w-full overflow-x-auto p-4 font-mono text-xs leading-6 sm:p-5 sm:text-sm sm:leading-7">
+        <pre className="custom-scrollbar max-w-full overflow-x-auto p-5 font-mono text-[13px] leading-7">
           <SyntaxCode code={`${importCode}\n\n${jsxCode}`} language="tsx" />
         </pre>
       </section>
 
-      {/* Related icons render server-side (RelatedIcons) below IconContent,
-          with deterministic ranking and no client bundle cost. */}
+      <Related title={`More in ${meta.category}`} items={sameCategory} />
+      <Related title={`Other icons that ${meta.mechanic}`} items={sameMotion} />
     </main>
   );
 }
 
-function Control({
-  label,
-  value,
-  children,
-}: {
-  label: string;
-  value: string;
-  children: React.ReactNode;
-}) {
+function Related({ title, items }: { title: string; items: IconMeta[] }) {
+  if (!items.length) return null;
   return (
-    <label className="block">
-      <span className="mb-2 flex items-center justify-between font-mono text-xs text-muted">
-        <span>{label}</span>
-        <span className="text-foreground">{value}</span>
-      </span>
-      {children}
-    </label>
+    <section className="mt-16">
+      <h2 className="font-display mb-5 text-2xl font-bold tracking-[-0.02em]">{title}</h2>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-10">
+        {items.map((item) => {
+          const RelatedIcon = iconComponents[item.name];
+          return (
+            <Link key={item.name} href={`/icons/${item.name}`} className="icon-tile border-border bg-surface">
+              <span className="icon-tile-glyph">
+                <RelatedIcon size={26} strokeWidth={1.75} />
+              </span>
+              <span className="w-full truncate text-center text-xs text-muted">{item.name}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0 rounded-xl bg-surface-raised px-3 py-2.5">
+      <p className="text-[11px] uppercase tracking-[0.08em] text-muted">{label}</p>
+      <p className="num mt-1 truncate text-sm font-semibold first-letter:uppercase">{value}</p>
+    </div>
+  );
+}
+
+function Range({
+  label,
+  value,
+  min,
+  max,
+  step,
+  current,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  min: number;
+  max: number;
+  step: number;
+  current: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-2 flex items-center justify-between text-sm">
+        <span className="text-muted">{label}</span>
+        <span className="num text-foreground">{value}</span>
+      </span>
+      <input type="range" min={min} max={max} step={step} value={current} onChange={(event) => onChange(Number(event.target.value))} className="w-full" />
+    </label>
+  );
+}

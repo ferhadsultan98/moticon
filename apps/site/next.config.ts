@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { DOC_REDIRECTS } from "./src/lib/docs";
 
 const nextConfig: NextConfig = {
   // @moticon/react's entry is a 343-icon barrel. Let Next rewrite
@@ -8,6 +9,16 @@ const nextConfig: NextConfig = {
   // them — but detail pages, the header and the footer now stay lean.
   experimental: {
     optimizePackageImports: ["@moticon/react"],
+  },
+
+  // The docs used to be one page per topic; they are now one page with
+  // sections. Send the old URLs to the matching section.
+  async redirects() {
+    return DOC_REDIRECTS.map(({ slug, anchor }) => ({
+      source: `/docs/${slug}`,
+      destination: `/docs#${anchor}`,
+      permanent: true,
+    }));
   },
 
   async headers() {

@@ -1,20 +1,65 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Code, Menu, Search, Star, X } from "@moticon/react";
+import { Code, Menu, Search, X } from "@moticon/react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { SEARCH_EVENT } from "@/lib/search-event";
+import { SEARCH_EVENT } from "@/components/SearchCommand";
+import { GITHUB_URL } from "@/lib/site";
 import { formatStars } from "@/lib/github/format-stars";
-import { trackEvent } from "@/lib/analytics";
 
-const REPO_URL = "https://github.com/ferhadsultan98/moticon";
+const NAV = [
+  { href: "/icons", label: "Icons" },
+  { href: "/3d", label: "3D" },
+  { href: "/playground", label: "Playground" },
+  { href: "/docs", label: "Docs" },
+  { href: "/examples", label: "Examples" },
+  { href: "/changelog", label: "Changelog" },
+];
 
-export function Header({ stars }: { stars: number | null }) {
+/**
+ * The moticon mark: a rounded "m" drawn with the same round stroke as the icons,
+ * with motion lines trailing behind it. No background: it takes the accent color
+ * of the current theme. On hover the lines stretch and the letter leans forward.
+ */
+export function LogoMark({ height = 20, className = "" }: { height?: number; className?: string }) {
+  return (
+    <svg
+      width={(height * 25) / 16}
+      height={height}
+      viewBox="3.5 8 25 16"
+      fill="none"
+      aria-hidden="true"
+      className={`logo-mark shrink-0 text-accent ${className}`}
+    >
+      <g stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
+        <path className="logo-m" d="M13 22.5V13a3.5 3.5 0 0 1 7 0v9.5M20 13a3.5 3.5 0 0 1 7 0v9.5" />
+        <g className="logo-lines">
+          <path d="M6.15 13.25H9.15" />
+          <path d="M5.15 17.5H9.15" strokeOpacity=".5" />
+          <path d="M5.15 21.75H9.15" strokeOpacity=".22" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+export function Logo() {
+  return (
+    <span className="logo flex items-center gap-2.5">
+      <LogoMark height={20} />
+      <span className="font-display text-[17px] font-bold tracking-tight text-foreground">
+        moticon
+      </span>
+    </span>
+  );
+}
+
+export function Header({ stars = null }: { stars?: number | null }) {
+  const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const starsLabel = stars !== null ? formatStars(stars) : null;
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? "hidden" : "";
@@ -28,116 +73,77 @@ export function Header({ stars }: { stars: number | null }) {
     setMobileOpen(false);
   }
 
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link
-          href="/"
-          className="flex items-center gap-2"
-          onClick={() => setMobileOpen(false)}
-        >
-          <Image
-            src="/logo.png"
-            alt=""
-            width={1190}
-            height={807}
-            priority
-            className="h-[18px] w-auto"
-          />
-          <span className="font-mono text-[15px] font-semibold tracking-tight text-foreground">
-            moticon
-          </span>
-        </Link>
+    <header className="sticky top-0 z-40 border-b border-border bg-background/75 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="flex items-center gap-8">
+          <Link href="/" aria-label="moticon home" onClick={() => setMobileOpen(false)}>
+            <Logo />
+          </Link>
 
-        <nav className="hidden items-center gap-5 font-mono text-xs text-muted md:flex">
-          <Link
-            href="/icons"
-            className="transition-colors hover:text-foreground"
-          >
-            Icons
-          </Link>
-          <Link
-            href="/playground"
-            className="transition-colors hover:text-foreground"
-          >
-            Playground
-          </Link>
-          <Link
-            href="/docs"
-            className="transition-colors hover:text-foreground"
-          >
-            Docs
-          </Link>
-          <Link
-            href="/examples"
-            className="transition-colors hover:text-foreground"
-          >
-            Examples
-          </Link>
-        </nav>
+          <nav className="hidden items-center gap-1 text-sm md:flex">
+            {NAV.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={isActive(item.href) ? "page" : undefined}
+                className={`rounded-lg px-3 py-1.5 transition-colors ${
+                  isActive(item.href)
+                    ? "bg-surface-raised text-foreground"
+                    : "text-muted hover:text-foreground"
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={openSearch}
-            className="hidden items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 font-mono text-xs text-muted transition-colors hover:border-border-strong hover:text-foreground sm:flex"
+            className="hidden h-9 w-56 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm text-muted transition-colors hover:border-border-strong hover:text-foreground lg:flex"
           >
-            <Search size={13} />
-            <span>Search icons</span>
-            <kbd className="rounded-lg border border-border-strong bg-background px-1.5 py-0.5 text-[10px]">
-              Ctrl K
-            </kbd>
+            <Search size={15} />
+            <span className="flex-1 text-left">Search icons</span>
+            <kbd className="kbd">Ctrl K</kbd>
+          </button>
+          <button
+            type="button"
+            onClick={openSearch}
+            aria-label="Search icons"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-muted transition-colors hover:bg-surface-raised hover:text-foreground lg:hidden"
+          >
+            <Search size={17} />
           </button>
           <a
-            href={REPO_URL}
+            href={GITHUB_URL}
             target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => trackEvent("github_cta", { from: "header" })}
-            aria-label={
-              starsLabel
-                ? `moticon on GitHub, ${starsLabel} stars`
-                : "moticon on GitHub"
-            }
-            className="hidden items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 font-mono text-[10px] text-muted transition-colors hover:border-border-strong hover:text-foreground lg:flex"
+            rel="noreferrer"
+            aria-label={stars !== null ? `moticon on GitHub, ${stars} stars` : "moticon on GitHub"}
+            className="hidden h-9 items-center gap-2 rounded-xl px-3 text-sm text-muted transition-colors hover:bg-surface-raised hover:text-foreground sm:flex"
           >
-            <Code size={14} />
-            <span>GitHub</span>
-            {starsLabel && (
-              <>
-                <span className="mx-0.5 h-3 w-px bg-border-strong" />
-                <Star size={12} />
-                <span>{starsLabel}</span>
-              </>
+            <Code size={16} />
+            GitHub
+            {stars !== null && (
+              <span className="num rounded-md bg-surface-raised px-1.5 py-0.5 text-xs text-foreground">{formatStars(stars)}</span>
             )}
           </a>
 
           <ThemeToggle />
 
-          <motion.button
+          <button
+            type="button"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-foreground sm:hidden"
-            whileTap={{ scale: 0.92 }}
-            transition={{ duration: 0.16 }}
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-surface-raised md:hidden"
           >
-            <AnimatePresence initial={false} mode="wait">
-              <motion.span
-                key={mobileOpen ? "close" : "menu"}
-                initial={{ opacity: 0, rotate: mobileOpen ? -35 : 35, scale: 0.72 }}
-                animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                exit={{ opacity: 0, rotate: mobileOpen ? 35 : -35, scale: 0.72 }}
-                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                className="flex items-center justify-center"
-              >
-                {mobileOpen ? (
-                  <X size={18} strokeWidth={1.75} />
-                ) : (
-                  <Menu size={18} strokeWidth={1.75} />
-                )}
-              </motion.span>
-            </AnimatePresence>
-          </motion.button>
+            {mobileOpen ? <X size={18} trigger="none" /> : <Menu size={18} trigger="none" />}
+          </button>
         </div>
       </div>
 
@@ -148,72 +154,30 @@ export function Header({ stars }: { stars: number | null }) {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden border-t border-border bg-background/88 backdrop-blur-xl sm:hidden"
+            className="overflow-hidden border-t border-border bg-background md:hidden"
           >
-            <motion.nav
-              initial={{ y: -10 }}
-              animate={{ y: 0 }}
-              exit={{ y: -8 }}
-              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className="custom-scrollbar flex max-h-[calc(100dvh-3.5rem)] flex-col gap-1 overflow-y-auto px-4 py-4 font-mono text-sm"
-            >
-            <button
-              type="button"
-              onClick={openSearch}
-              className="mb-2 flex items-center justify-between rounded-lg border border-border bg-surface px-3 py-2.5 text-left text-muted transition-colors hover:text-foreground"
-            >
-              <span className="flex items-center gap-2">
-                <Search size={15} /> Search icons
-              </span>
-              <kbd className="rounded-lg border border-border-strong bg-background px-1.5 py-0.5 text-[10px]">
-                Ctrl K
-              </kbd>
-            </button>
-            <Link
-              href="/icons"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-md px-3 py-2.5 text-muted transition-colors hover:bg-surface hover:text-foreground"
-            >
-              Icons
-            </Link>
-            <Link
-              href="/playground"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-md px-3 py-2.5 text-muted transition-colors hover:bg-surface hover:text-foreground"
-            >
-              Playground
-            </Link>
-            <Link
-              href="/docs"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-md px-3 py-2.5 text-muted transition-colors hover:bg-surface hover:text-foreground"
-            >
-              Docs
-            </Link>
-            <Link
-              href="/examples"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-md px-3 py-2.5 text-muted transition-colors hover:bg-surface hover:text-foreground"
-            >
-              Examples
-            </Link>
-            <Link
-              href="/changelog"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-md px-3 py-2.5 text-muted transition-colors hover:bg-surface hover:text-foreground"
-            >
-              Changelog
-            </Link>
-            <a
-              href={REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => trackEvent("github_cta", { from: "mobile_menu" })}
-              className="rounded-md px-3 py-2.5 text-muted transition-colors hover:bg-surface hover:text-foreground"
-            >
-              GitHub{starsLabel ? ` · ${starsLabel} stars` : ""}
-            </a>
-            </motion.nav>
+            <nav className="flex max-h-[calc(100dvh-4rem)] flex-col gap-1 overflow-y-auto px-4 py-4">
+              {NAV.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={`rounded-xl px-3 py-3 text-[15px] transition-colors ${
+                    isActive(item.href) ? "bg-surface-raised text-foreground" : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ))}
+              <a
+                href={GITHUB_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-2 rounded-xl px-3 py-3 text-[15px] text-muted hover:text-foreground"
+              >
+                <Code size={16} /> GitHub
+              </a>
+            </nav>
           </motion.div>
         )}
       </AnimatePresence>

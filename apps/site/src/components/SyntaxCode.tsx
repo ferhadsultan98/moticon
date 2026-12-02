@@ -72,10 +72,9 @@ export function SyntaxCode({
 }) {
   return (
     <code>
-      {code.split("\n").map((line, index, lines) => (
+      {code.split("\n").map((line, index) => (
         <span key={index} className="block min-h-[1.5em]">
           {highlightLine(line, language)}
-          {index < lines.length - 1 ? "\n" : null}
         </span>
       ))}
     </code>

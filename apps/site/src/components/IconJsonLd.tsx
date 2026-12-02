@@ -44,7 +44,7 @@ export function IconJsonLd({
         detail?.origin && detail.origin !== "its center"
           ? ` originating from ${detail.origin}`
           : ""
-      }, triggered on ${meta.trigger}.`,
+      }, played from the button or link around it.`,
       url,
       codeRepository: REPO_URL,
       programmingLanguage: ["TypeScript", "TSX"],

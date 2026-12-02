@@ -1,55 +1,51 @@
-import Link from "next/link";
+"use client";
+
+import { Accessibility, Package, Settings, Zap } from "@moticon/react";
 
 const features = [
   {
-    title: "Semantic motion",
-    body: "The animation is derived from the object, not a preset. A bell pivots and decays; a download drops and settles. The movement carries meaning.",
+    title: "Motion written per object",
+    body: "A bell swings from its top, a trash lid lifts, a box squashes before it jumps. Each move winds up, overshoots and settles.",
+    Icon: Zap,
   },
   {
-    title: "Copy only what you use",
-    body: "sideEffects: false and one module per icon. Import three icons, bundle three icons — no sprite sheet, no icon font.",
+    title: "Plays from the whole control",
+    body: "Hover, keyboard focus or a tap on the button, link or menu row around an icon plays it. No wrapper code.",
+    Icon: Settings,
   },
   {
-    title: "Motion-aware accessibility",
-    body: "prefers-reduced-motion is respected automatically — the icon renders static, no configuration.",
+    title: "Small and typed",
+    body: "Each icon is its own module, fully typed. Control it with props or a ref: animate, loop, speed, start and stop.",
+    Icon: Package,
   },
   {
-    title: "Works with coding agents",
-    body: "An MCP server lets Claude Code, Cursor and other clients search the catalog by intent and add the component for you.",
+    title: "Accessible by default",
+    body: "Icons are hidden from screen readers unless you label them, and they stay still when the system asks for less motion.",
+    Icon: Accessibility,
   },
 ];
 
 export function Features() {
   return (
-    <section className="border-b border-border">
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-        <p className="mb-2 font-mono text-xs uppercase tracking-widest text-accent">
-          why moticon
-        </p>
-        <h2 className="mb-12 max-w-xl text-2xl font-medium tracking-tight md:text-3xl">
-          Built for engineers who care what the motion says.
-        </h2>
-
-        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2">
-          {features.map((f) => (
-            <div key={f.title} className="bg-background p-5 sm:p-8">
-              <h3 className="mb-2 font-mono text-sm text-accent">{f.title}</h3>
-              <p className="text-sm leading-6 text-muted">{f.body}</p>
-            </div>
+    <section className="border-t border-border">
+      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
+        <div className="mb-12 max-w-2xl">
+          <p className="eyebrow">Why moticon</p>
+          <h2 className="font-display mt-3 text-3xl font-bold tracking-[-0.03em] sm:text-5xl">
+            Built for people who care what the motion says.
+          </h2>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {features.map(({ title, body, Icon }) => (
+            <article key={title} data-moticon-trigger className="card p-6 transition-shadow hover:shadow-[var(--shadow)]">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-dim text-accent">
+                <Icon size={22} strokeWidth={1.75} playOnView />
+              </span>
+              <h3 className="mt-6 text-base font-semibold">{title}</h3>
+              <p className="mt-2 text-sm leading-6 text-muted">{body}</p>
+            </article>
           ))}
         </div>
-
-        <p className="mt-6 font-mono text-xs text-muted">
-          Typed props, built on <span className="text-foreground">Motion</span>,
-          Next.js App Router compatible, MIT licensed —{" "}
-          <Link
-            href="/docs"
-            className="text-foreground underline decoration-border-strong underline-offset-2 hover:decoration-accent"
-          >
-            see the docs
-          </Link>
-          .
-        </p>
       </div>
     </section>
   );

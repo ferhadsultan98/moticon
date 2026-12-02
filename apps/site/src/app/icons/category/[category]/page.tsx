@@ -87,7 +87,7 @@ export default async function CategoryPage({
           ],
         }}
       />
-      <main className="mx-auto w-full min-w-0 max-w-6xl px-4 pb-12 pt-16 sm:px-6 sm:pb-16 sm:pt-20">
+      <main className="mx-auto w-full min-w-0 max-w-7xl px-4 pb-20 pt-10 sm:px-6 sm:pt-12">
         <Breadcrumb
           items={[
             { label: "Home", href: "/" },
@@ -95,18 +95,18 @@ export default async function CategoryPage({
             { label: entry.label },
           ]}
         />
-        <p className="mb-2 font-mono text-xs uppercase tracking-widest text-accent">
+        <p className="eyebrow">
           {entry.count} icons
         </p>
-        <h1 className="mb-4 text-2xl font-medium tracking-tight sm:text-3xl">
+        <h1 className="font-display mt-3 text-4xl font-bold tracking-[-0.035em] sm:text-5xl">
           Animated {label} icons for React
         </h1>
-        <p className="mb-10 max-w-2xl text-sm leading-7 text-muted">
+        <p className="mb-10 mt-3 max-w-2xl text-base leading-7 text-muted">
           Every {label.toLowerCase()} icon in moticon ships a hand-built
           animation matched to what it represents — no generic scale or fade.
-          Import a component, drop it in, and it moves on {icons[0]?.trigger ?? "hover"}.
+          Import a component, drop it in, and it plays from the button or link around it.
           Browse the {entry.count} icons below or see the{" "}
-          <Link href="/icons" className="text-accent hover:underline">
+          <Link href="/icons" className="text-foreground underline underline-offset-4">
             full set
           </Link>
           .

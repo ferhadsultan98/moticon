@@ -1,30 +1,26 @@
 import { Hero } from "@/components/Hero";
-import { ProofSection } from "@/components/ProofSection";
-import { GridPreview } from "@/components/GridPreview";
+import { IconBrowser } from "@/components/IconBrowser";
+import { Showcase } from "@/components/Showcase";
+import { ThreeShowcase } from "@/components/three/ThreeShowcase";
 import { Features } from "@/components/Features";
 import { ShipIt } from "@/components/ShipIt";
-import { Footer } from "@/components/Footer";
-import { PlaygroundPreview } from "@/components/PlaygroundPreview";
+import { SupportSection } from "@/components/SupportSection";
 import { AgentSection } from "@/components/AgentSection";
-import { OpenSourceStrip } from "@/components/OpenSourceStrip";
-import { fetchStars } from "@/lib/github/stars";
+import { Footer } from "@/components/Footer";
 
-export default async function Home() {
-  const stars = await fetchStars();
+export default function Home() {
   return (
     <>
-      {/* understand */}
       <Hero />
-      <ProofSection />
-      {/* preview + discover */}
-      <GridPreview />
-      <PlaygroundPreview />
-      {/* install + use */}
-      <ShipIt />
+      <section id="icons" className="mx-auto w-full max-w-7xl px-4 pb-20 sm:px-6" aria-label="All icons">
+        <IconBrowser limit={30} />
+      </section>
+      <ThreeShowcase />
+      <Showcase />
       <Features />
-      {/* agents + return */}
+      <ShipIt />
       <AgentSection />
-      <OpenSourceStrip stars={stars} />
+      <SupportSection />
       <Footer />
     </>
   );

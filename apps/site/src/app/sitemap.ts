@@ -2,7 +2,6 @@ import type { MetadataRoute } from "next";
 import { iconMeta } from "@/lib/icons";
 import { SITE_URL } from "@/lib/site";
 import { categories, mechanics } from "@/lib/taxonomy";
-import { DOC_PAGES } from "@/lib/docs";
 
 /**
  * The site is fully static and generated from icon metadata — there is no CMS
@@ -16,12 +15,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticPages: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${SITE_URL}/icons`, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${SITE_URL}/3d`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${SITE_URL}/docs`, changeFrequency: "monthly", priority: 0.8 },
-    ...DOC_PAGES.map((d) => ({
-      url: `${SITE_URL}/docs/${d.slug}`,
-      changeFrequency: "monthly" as const,
-      priority: 0.6,
-    })),
     { url: `${SITE_URL}/examples`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE_URL}/playground`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE_URL}/changelog`, changeFrequency: "monthly", priority: 0.5 },
@@ -49,5 +44,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   }));
 
-  return [...staticPages, ...categoryPages, ...mechanicPages, ...iconPages];
+  const icon3dPages: MetadataRoute.Sitemap = iconMeta.map((icon) => ({
+    url: `${SITE_URL}/3d/${icon.name}`,
+    changeFrequency: "monthly",
+    priority: 0.6,
+  }));
+
+  return [...staticPages, ...categoryPages, ...mechanicPages, ...iconPages, ...icon3dPages];
 }

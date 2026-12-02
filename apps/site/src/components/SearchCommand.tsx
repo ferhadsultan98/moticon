@@ -2,29 +2,16 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { CornerDownRight, Search } from "@moticon/react";
-import { iconComponents } from "@/lib/icon-components";
-import { iconMeta } from "@/lib/icons";
+import { iconComponents, iconMeta } from "@/lib/icons";
 
-/**
- * Controlled search palette. `SearchCommandLazy` owns `open` and mounts this
- * dynamically on first open, so the 343-icon barrel never lands in a page's
- * initial bundle.
- */
-export function SearchCommand({
-  open,
-  onClose,
-}: {
-  open: boolean;
-  onClose: () => void;
-}) {
+export const SEARCH_EVENT = "moticon:open-search";
+
+export function SearchCommand() {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
-  const close = onClose;
-
-  // SearchCommandLazy remounts this with a fresh key on each open, so query /
-  // selection start clean — no state to reset in an effect.
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
 
@@ -41,54 +28,44 @@ export function SearchCommand({
   }, [query]);
 
   useEffect(() => {
-    if (open) window.requestAnimationFrame(() => inputRef.current?.focus());
-  }, [open]);
+    function showSearch() {
+      setOpen(true);
+      window.requestAnimationFrame(() => inputRef.current?.focus());
+    }
+    function handleShortcut(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        showSearch();
+      }
+    }
+    window.addEventListener(SEARCH_EVENT, showSearch);
+    window.addEventListener("keydown", handleShortcut);
+    return () => {
+      window.removeEventListener(SEARCH_EVENT, showSearch);
+      window.removeEventListener("keydown", handleShortcut);
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
-    const lastFocused = document.activeElement as HTMLElement | null;
     document.body.style.overflow = "hidden";
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        close();
-        return;
-      }
-      if (event.key !== "Tab") return;
-      // Focus trap: only the input and the result buttons are tabbable targets.
-      const dialog = document.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]');
-      if (!dialog) return;
-      const focusables = [
-        ...dialog.querySelectorAll<HTMLElement>("input, button:not([disabled])"),
-      ];
-      if (focusables.length === 0) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      const active = document.activeElement as HTMLElement | null;
-      if (event.shiftKey && (active === first || !dialog.contains(active))) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
-        event.preventDefault();
-        first.focus();
-      }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
     }
-
-    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", closeOnEscape);
     return () => {
       document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKeyDown);
-      lastFocused?.focus?.();
+      window.removeEventListener("keydown", closeOnEscape);
     };
-  }, [open, close]);
+  }, [open]);
 
-  function goToResult(index: number) {
+  function goToResult(index: number, in3d = false) {
     const result = results[index];
     if (!result) return;
-    close();
+    setOpen(false);
     setQuery("");
-    router.push(`/icons/${result.name}`);
+    router.push(in3d ? `/3d/${result.name}` : `/icons/${result.name}`);
   }
 
   function handleInputKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -101,30 +78,33 @@ export function SearchCommand({
     }
     if (event.key === "Enter") {
       event.preventDefault();
-      goToResult(Math.min(selected, results.length - 1));
+      goToResult(Math.min(selected, results.length - 1), event.shiftKey);
     }
   }
 
-  if (!open) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Search moticon icons"
-      className="fixed inset-0 z-[100] flex items-start justify-center bg-background/20 px-3 pb-3 pt-[max(1rem,8vh)] backdrop-blur-lg sm:px-4 sm:pt-[15vh]"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) close();
-      }}
-    >
-      {/* enter animation only — closing is instant so there is no
-          AnimatePresence exit to get stuck */}
-      <motion.div
-        initial={{ opacity: 0, y: -18, scale: 0.985 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border-strong bg-surface/78 shadow-[0_24px_100px_rgba(0,0,0,0.28)] backdrop-blur-2xl"
-      >
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Search moticon icons"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.22, ease: "easeOut" }}
+          className="fixed inset-0 z-[100] flex items-start justify-center bg-background/20 px-3 pb-3 pt-[max(1rem,8vh)] backdrop-blur-lg sm:px-4 sm:pt-[15vh]"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setOpen(false);
+          }}
+        >
+          <motion.div
+            initial={{ opacity: 0, y: -18, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12, scale: 0.985 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border-strong bg-surface/78 shadow-[0_24px_100px_rgba(0,0,0,0.28)] backdrop-blur-2xl"
+          >
             <div className="shrink-0 border-b border-border p-2.5 sm:p-3">
               <div className="flex items-center gap-2 rounded-lg border border-border-strong bg-background/58 px-3 py-2 transition-colors focus-within:border-accent sm:gap-3">
                 <Search size={18} className="shrink-0 text-muted" />
@@ -137,7 +117,7 @@ export function SearchCommand({
                   }}
                   onKeyDown={handleInputKeyDown}
                   placeholder="Search icons by name or mechanic..."
-                  className="focus-shell-input min-w-0 flex-1 rounded-lg bg-transparent font-mono text-sm text-foreground placeholder:text-muted"
+                  className="focus-shell-input min-w-0 flex-1 rounded-lg bg-transparent text-[15px] text-foreground placeholder:text-faint"
                 />
                 <kbd className="rounded-lg border border-border bg-surface/70 px-2 py-1 font-mono text-[10px] text-muted">
                   Esc
@@ -151,49 +131,60 @@ export function SearchCommand({
               const Icon = iconComponents[item.name];
               const active = index === Math.min(selected, results.length - 1);
               return (
-                <button
+                <div
                   key={item.name}
-                  type="button"
                   onMouseEnter={() => setSelected(index)}
-                  onClick={() => goToResult(index)}
-                  className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                  className={`flex w-full items-center gap-2 rounded-lg border pr-2 transition-colors ${
                     active
                       ? "border-accent/35 bg-accent-dim"
                       : "border-transparent hover:bg-background"
                   }`}
                 >
+                <button
+                  type="button"
+                  onClick={() => goToResult(index)}
+                  className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left"
+                >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-foreground">
                     <Icon size={21} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-mono text-sm text-foreground">
+                    <span className="block truncate text-sm font-medium text-foreground">
                       {item.name}
                     </span>
-                    <span className="mt-0.5 block font-mono text-[10px] uppercase tracking-wider text-muted">
-                      {item.mechanic} · {item.trigger}
+                    <span className="mt-0.5 block text-xs text-muted">
+                      {item.mechanic} · {item.category}
                     </span>
                   </span>
-                  <span className="hidden rounded-lg border border-border px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-muted sm:inline-flex">
-                    moticon
-                  </span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => goToResult(index, true)}
+                  aria-label={`Open ${item.name} in 3D`}
+                  className="shrink-0 rounded-lg border border-border bg-background/60 px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted transition-colors hover:border-border-strong hover:text-foreground"
+                >
+                  3D
+                </button>
+                </div>
               );
             })
           ) : (
-            <div className="px-4 py-14 text-center font-mono text-sm text-muted">
+            <div className="px-4 py-14 text-center text-sm text-muted">
               No icons found for “{query}”
             </div>
           )}
             </div>
 
-            <div className="flex shrink-0 items-center justify-between border-t border-border bg-background/55 px-3 py-2.5 font-mono text-[9px] text-muted sm:px-4 sm:text-[10px]">
+            <div className="flex shrink-0 items-center justify-between border-t border-border bg-background/55 px-3 py-2.5 text-[11px] text-muted sm:px-4">
               <span>↑↓ navigate</span>
               <span className="flex items-center gap-1.5">
-                <CornerDownRight size={12} /> open
+                <CornerDownRight size={12} /> open · Shift for 3D
               </span>
               <span>{results.length} of {iconMeta.length}</span>
             </div>
-      </motion.div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { Header } from "@/components/Header";
-import { SearchCommandLazy } from "@/components/SearchCommandLazy";
-import { fetchStars } from "@/lib/github/stars";
-import { SITE_URL, SITE_DESCRIPTION, absoluteUrl } from "@/lib/site";
+import { SearchCommand } from "@/components/SearchCommand";
 import { SiteJsonLd } from "@/components/SiteJsonLd";
+import { fetchStars } from "@/lib/github/stars";
+import { SITE_DESCRIPTION, SITE_URL, absoluteUrl } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,6 +16,12 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+const display = Bricolage_Grotesque({
+  variable: "--font-display-face",
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -32,6 +38,7 @@ export const metadata: Metadata = {
     "react icon library",
     "motion react icons",
     "framer motion icons",
+    "3d icons",
     "micro-interactions",
     "animated icons",
     "react icons",
@@ -43,8 +50,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: {
     title: "moticon — animated icons that move with intent",
-    description:
-      "Open-source React icons with hand-built physical animations.",
+    description: "Open-source React icons with hand-built physical animations, flat and in 3D.",
     url: absoluteUrl("/"),
     siteName: "moticon",
     type: "website",
@@ -52,8 +58,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "moticon — animated icons that move with intent",
-    description:
-      "Open-source React icons with hand-built physical animations.",
+    description: "Open-source React icons with hand-built physical animations, flat and in 3D.",
   },
 };
 
@@ -64,7 +69,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${display.variable} h-full antialiased`}
     >
       <head>
         <script
@@ -76,13 +81,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <SiteJsonLd />
         <Header stars={stars} />
-        <SearchCommandLazy />
-        <div
-          aria-hidden="true"
-          className="moticon-watermark"
-        >
-          moticon
-        </div>
+        <SearchCommand />
         {children}
         <Analytics />
       </body>

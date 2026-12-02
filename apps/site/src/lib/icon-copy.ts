@@ -80,7 +80,7 @@ export function motionSentence(meta: IconMeta, detail?: IconDetail): string {
   const mech = meta.mechanic || "animate";
 
   if (!detail) {
-    return `On ${meta.trigger}, the ${human} icon plays a "${mech}" animation.`;
+    return `When its button or link is hovered, focused or tapped, the ${human} icon plays a "${mech}" animation.`;
   }
 
   const partCount = detail.motionElementCount;
@@ -95,7 +95,7 @@ export function motionSentence(meta: IconMeta, detail?: IconDetail): string {
     ? detail.propertyLabels.slice(0, 3).join(", ")
     : "position";
 
-  let sentence = `On ${meta.trigger}, ${parts} perform a "${mech}" motion — driven by ${channels}`;
+  let sentence = `When its button or link is hovered, focused or tapped, ${parts} perform a "${mech}" motion — driven by ${channels}`;
 
   if (detail.origin && detail.origin !== "its center") {
     sentence += `, pivoting from ${detail.origin} of the icon`;
@@ -120,11 +120,12 @@ export function motionSentence(meta: IconMeta, detail?: IconDetail): string {
 /** Interaction spec rows for the detail table. */
 export function interactionRows(meta: IconMeta, detail?: IconDetail): [string, string][] {
   const rows: [string, string][] = [
-    ["Trigger", meta.trigger === "tap" ? "tap / press" : "hover / pointer-enter"],
+    ["Trigger", "hover, focus or tap on its control"],
     ["Mechanic", meta.mechanic || "—"],
     ["Animation engine", "motion/react"],
     ["Component", `<${meta.name} />`],
     ["Framework", "React 18+"],
+    ["3D version", `@moticon/react/3d`],
   ];
   if (detail) {
     rows.splice(2, 0, [
@@ -150,7 +151,7 @@ export function metaDescription(meta: IconMeta): string {
   const human = humanizeName(meta.name);
   const mech = meta.mechanic || "animated";
   const use = recommendedUses(meta)[0];
-  const base = `${human} is an animated React icon with a ${mech} motion on ${meta.trigger}. Copy-paste component for ${use}. Free, open-source, tree-shakeable.`;
+  const base = `${human} is an animated React icon with a ${mech} motion, also in 3D. A component for ${use}. Free, open-source, tree-shakeable.`;
   return base.length <= 160 ? base : base.slice(0, 157) + "…";
 }
 
