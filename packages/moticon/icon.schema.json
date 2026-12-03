@@ -26,7 +26,7 @@
     "motion": {
       "type": "object",
       "properties": {
-        "trigger": { "enum": ["hover", "tap"] },
+        "trigger": { "enum": ["hover", "tap", "state"] },
         "mechanic": { "type": "string" },
         "duration": { "type": ["number", "null"] },
         "ease": { "type": ["string", "null"] },

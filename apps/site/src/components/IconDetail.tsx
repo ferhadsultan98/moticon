@@ -28,6 +28,7 @@ export function IconDetail({ name }: { name: string }) {
   const [surface, setSurface] = useState("surface");
   const [level, setLevel] = useState(0.6);
   const [copied, setCopied] = useState<string | null>(null);
+  const [on, setOn] = useState(false);
   const stage = useRef<MoticonHandle>(null);
   const replay = useAutoReplay(stage, Icon?.motion.mode ?? "once", 2600, `${name}-${speed}`);
 
@@ -43,13 +44,15 @@ export function IconDetail({ name }: { name: string }) {
   if (!meta || !Icon) return null;
 
   const once = Icon.motion.mode === "once";
+  const toggle = Boolean(Icon.motion.toggle);
   const length = Math.round((motionLength(Icon.motion) / speed) * 1000);
   const colorProp = color ? ` color="${color}"` : "";
   const speedProp = speed !== 1 ? ` speed={${speed}}` : "";
   const hasLevels = Boolean(Icon.levels);
   const levelProp = hasLevels ? ` value={${level}}` : "";
   const importCode = `import { ${name} } from "@moticon/react";`;
-  const jsxCode = `<${name} size={${size}} strokeWidth={${strokeWidth}}${colorProp}${speedProp}${levelProp} />`;
+  const stateProp = toggle ? " animate={isOn}" : "";
+  const jsxCode = `<${name}${stateProp} size={${size}} strokeWidth={${strokeWidth}}${colorProp}${speedProp}${levelProp} />`;
   const stageBg = surface === "surface" ? undefined : surface;
   const darkStage = surface === "#0b0e14" || surface === "#0f2a1d";
   const label = meta.mechanic[0].toUpperCase() + meta.mechanic.slice(1);
@@ -75,7 +78,8 @@ export function IconDetail({ name }: { name: string }) {
         <div>
           <h1 className="font-display text-4xl font-bold tracking-[-0.035em] sm:text-5xl">{name}</h1>
           <p className="mt-2 text-base text-muted">
-            {label} · {once ? "plays once and lands at rest" : "leans into a pose while active"}
+            {label} ·{" "}
+            {toggle ? "switches between two states" : once ? "plays once and lands at rest" : "leans into a pose while active"}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -152,7 +156,7 @@ export function IconDetail({ name }: { name: string }) {
           <div className="grid grid-cols-3 gap-2">
             <Fact label="Motion" value={meta.mechanic} />
             <Fact label="Length" value={`${length} ms`} />
-            <Fact label="Plays" value={once ? "Once" : "Pose"} />
+            <Fact label="Plays" value={toggle ? "Toggle" : once ? "Once" : "Pose"} />
           </div>
 
           <div className="space-y-4">
@@ -200,15 +204,37 @@ export function IconDetail({ name }: { name: string }) {
 
           <div>
             <p className="mb-3 text-sm font-semibold">In a button</p>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn btn-primary">
-                <Icon size={17} speed={speed} /> {label}
-              </button>
-              <button type="button" className="btn btn-secondary px-3" aria-label={name}>
-                <Icon size={17} speed={speed} />
-              </button>
-            </div>
-            <p className="mt-2 text-xs text-muted">Hover or tab to the button, the icon follows.</p>
+            {toggle ? (
+              <>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="btn btn-primary" aria-pressed={on} onClick={() => setOn((v) => !v)}>
+                    <Icon size={17} speed={speed} animate={on} /> {on ? "On" : "Off"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary px-3"
+                    aria-label={name}
+                    aria-pressed={on}
+                    onClick={() => setOn((v) => !v)}
+                  >
+                    <Icon size={17} speed={speed} animate={on} />
+                  </button>
+                </div>
+                <p className="mt-2 text-xs text-muted">Click the button: the icon follows your state.</p>
+              </>
+            ) : (
+              <>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="btn btn-primary">
+                    <Icon size={17} speed={speed} /> {label}
+                  </button>
+                  <button type="button" className="btn btn-secondary px-3" aria-label={name}>
+                    <Icon size={17} speed={speed} />
+                  </button>
+                </div>
+                <p className="mt-2 text-xs text-muted">Hover or tab to the button, the icon follows.</p>
+              </>
+            )}
           </div>
         </aside>
       </div>
@@ -247,7 +273,7 @@ function Related({ title, items }: { title: string; items: IconMeta[] }) {
           return (
             <Link key={item.name} href={`/icons/${item.name}`} className="icon-tile border-border bg-surface">
               <span className="icon-tile-glyph">
-                <RelatedIcon size={26} strokeWidth={1.75} />
+                <RelatedIcon size={26} strokeWidth={1.75} trigger="auto" />
               </span>
               <span className="w-full truncate text-center text-xs text-muted">{item.name}</span>
             </Link>

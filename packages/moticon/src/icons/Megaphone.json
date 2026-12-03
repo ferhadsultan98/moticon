@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "megaphone",
+    "announce",
+    "marketing",
+    "shout",
+    "news",
+    "promotion"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "Announcement"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "shout",
+    "duration": 0.8,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

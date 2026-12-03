@@ -81,7 +81,7 @@ export function AutoAnimateIcon({
       ref={rootRef}
       className={`inline-flex items-center justify-center ${className}`}
     >
-      <Icon size={size} color={color} strokeWidth={strokeWidth} />
+      <Icon size={size} color={color} strokeWidth={strokeWidth} trigger="auto" />
     </span>
   );
 }

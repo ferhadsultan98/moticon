@@ -1,0 +1,29 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "theme",
+    "dark mode",
+    "light mode",
+    "sun",
+    "moon",
+    "appearance"
+  ],
+  "categories": [
+    "Toggles"
+  ],
+  "aliases": [
+    "DarkModeToggle",
+    "SunMoonToggle"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "state",
+    "mechanic": "eclipse",
+    "duration": 0.35,
+    "ease": "cubic-bezier(0.42, 1.67, 0.21, 0.9)",
+    "stiffness": null
+  }
+}

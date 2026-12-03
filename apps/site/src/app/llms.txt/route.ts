@@ -25,6 +25,14 @@ npm install @moticon/react motion
 import { Bell } from "@moticon/react";
 <Bell size={24} />
 
+## Toggles, loaders and reactions
+
+Icons ending in Toggle (MenuToggle, PlayToggle, ThemeToggle, HeartToggle and
+more) switch between two states: <MenuToggle animate={open} />. They follow
+state, not the pointer. Loaders loop without a seam:
+<LoaderCircle animate={isLoading} loop trigger="none" />. Reactions
+(HeartBurst, PartyPopper, BellDot, faces, Hand) play once.
+
 ## 3D icons (need three)
 
 npm install @moticon/react motion three

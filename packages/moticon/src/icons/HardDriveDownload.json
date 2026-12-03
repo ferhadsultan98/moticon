@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "download",
+    "save",
+    "hard drive",
+    "storage",
+    "disk",
+    "install"
+  ],
+  "categories": [
+    "Loaders"
+  ],
+  "aliases": [
+    "SaveToDisk"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "drop",
+    "duration": 1,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

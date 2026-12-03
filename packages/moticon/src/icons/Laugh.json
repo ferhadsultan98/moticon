@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "laugh",
+    "emoji",
+    "happy",
+    "joy",
+    "reaction",
+    "face"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "EmojiLaugh"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "laugh",
+    "duration": 0.9,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

@@ -273,7 +273,7 @@ export function createIcon(
       size = 24,
       color = "currentColor",
       strokeWidth = 2,
-      trigger = "auto",
+      trigger = spec.toggle ? "none" : "auto",
       animate: animateProp,
       force,
       loop = false,
@@ -312,15 +312,19 @@ export function createIcon(
       if (running.current) return;
       running.current = true;
       try {
-        do {
+        for (;;) {
           await controls.start("play");
           if (!alive.current) return;
+          // Looping: every keyframe list starts from its first value again, so
+          // the next round begins on the very next frame with no pause at rest.
+          if (settings.current.loop && active()) continue;
           // Reset a frame later: a busy page can still flush the last frame
           // after the promise resolves, which would undo an immediate reset.
           await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
           if (!alive.current) return;
           controls.set("rest");
-        } while (settings.current.loop && active() && alive.current);
+          break;
+        }
       } catch {
         // The icon unmounted (or remounted) mid-play; there is nothing left to reset.
       } finally {

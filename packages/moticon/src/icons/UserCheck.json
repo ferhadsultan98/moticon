@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "user",
+    "verified",
+    "approved",
+    "followed",
+    "member",
+    "check"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "Verified"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "tick",
+    "duration": 0.45,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

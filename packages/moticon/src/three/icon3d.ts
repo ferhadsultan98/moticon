@@ -184,6 +184,9 @@ export class Icon3D {
       }
     };
     build(nodes.map((_, i) => i), groupParts, this.spin, new THREE.Vector3());
+    // Resting values again, now that every mesh exists: a group's opacity reaches
+    // only the meshes inside it, and a toggle's second state starts hidden.
+    for (const c of this.channels) c.apply(c.current);
 
     const ends = motion.parts.map((p) => {
       const count = p.nodes === "all" ? 1 : p.nodes.length;
@@ -281,18 +284,19 @@ export class Icon3D {
 
   private addShapeChannels(part: IconPart, node: IconNode, holder: THREE.Group, order: number, parentAbs: THREE.Vector3) {
     const attrs = node[1];
+    const restOf = (key: string, fallback: number) => numeric(part.from?.[key] ?? fallback);
     for (const key of Object.keys(part.to)) {
       if (key === "pathLength") {
         const { body, caps } = holder.userData as { body: THREE.Mesh; caps: THREE.Mesh | null };
         const count = (body.geometry.getAttribute("position")?.count ?? 0);
-        this.push(part, key, 1, (v) => {
+        this.push(part, key, restOf(key, 1), (v) => {
           const n = Math.floor(Math.min(1, Math.max(0, v)) * count / 3) * 3;
           body.userData.drawCount = v >= 0.999 ? Infinity : n;
           if (caps) caps.visible = v >= 0.98;
         }, order);
       } else if (key === "opacity") {
         const { material } = holder.userData as { material: THREE.MeshPhysicalMaterial };
-        this.push(part, key, 1, (v) => {
+        this.push(part, key, restOf(key, 1), (v) => {
           material.transparent = v < 0.999;
           material.opacity = v;
         }, order);

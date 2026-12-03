@@ -14,7 +14,7 @@ export function GridPreview() {
               browse the set
             </p>
             <h2 className="text-2xl font-medium tracking-tight md:text-3xl">
-              343 icons. Hover any of them.
+              415 icons. Hover any of them.
             </h2>
           </div>
           <Link

@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "sparkle",
+    "shine",
+    "magic",
+    "new",
+    "ai",
+    "twinkle"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "Twinkle"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "twinkle",
+    "duration": 0.75,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

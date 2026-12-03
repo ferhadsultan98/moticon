@@ -1,0 +1,27 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "camera",
+    "photo",
+    "privacy",
+    "turn off",
+    "lens"
+  ],
+  "categories": [
+    "Toggles"
+  ],
+  "aliases": [
+    "PhotoToggle"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "state",
+    "mechanic": "shutter",
+    "duration": 0.35,
+    "ease": "cubic-bezier(0.42, 1.67, 0.21, 0.9)",
+    "stiffness": null
+  }
+}

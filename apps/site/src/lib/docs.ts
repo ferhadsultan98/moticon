@@ -15,6 +15,8 @@ export const DOC_SECTIONS: DocSection[] = [
   { anchor: "props", title: "Props" },
   { anchor: "triggers", title: "When icons play" },
   { anchor: "from-code", title: "Playing icons from code" },
+  { anchor: "toggles", title: "Toggle icons (menu, play, mute, theme)" },
+  { anchor: "loaders", title: "Loaders and reaction icons" },
   { anchor: "levels", title: "Showing a level" },
   { anchor: "on-view", title: "Playing on scroll" },
   { anchor: "styling", title: "Styling animated icons", from: ["styling"] },

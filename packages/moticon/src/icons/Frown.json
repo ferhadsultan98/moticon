@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "frown",
+    "sad",
+    "emoji",
+    "unhappy",
+    "reaction",
+    "face"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "EmojiSad"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "sigh",
+    "duration": 0.9,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

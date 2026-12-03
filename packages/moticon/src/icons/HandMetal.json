@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "rock",
+    "metal",
+    "horns",
+    "awesome",
+    "party",
+    "hand"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "RockOn"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "rock",
+    "duration": 0.8,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

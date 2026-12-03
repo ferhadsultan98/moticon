@@ -1,0 +1,13 @@
+---
+"@moticon/react": minor
+"@moticon/mcp": minor
+---
+
+72 new icons, 415 in total, flat and in 3D.
+
+- 30 toggle icons switch between two states and follow your state instead of the pointer: `MenuToggle`, `PlayToggle`, `EyeToggle`, `VolumeToggle`, `MicToggle`, `BellToggle`, `ThemeToggle`, `LockToggle`, `CopyToggle`, `HeartToggle`, `StarToggle`, `BookmarkToggle`, `PlusToggle`, `ChevronToggle`, `CheckboxToggle`, `WifiToggle`, `VideoToggle`, `CameraToggle`, `PinToggle`, `CloudToggle`, `LightbulbToggle`, `ThumbsUpToggle`, `SidebarToggle`, `FullscreenToggle`, `FolderToggle`, `CircleCheckToggle`, `PlusMinusToggle`, `SearchToggle`, `ViewToggle` and `LinkToggle`. Use `<MenuToggle animate={open} />`; their default `trigger` is `"none"`.
+- 17 loaders that repeat without a seam: `LoaderCircle`, `LoaderPinwheel`, `CircleDashed`, `Ellipsis`, `EllipsisVertical`, `AudioLines`, `AudioWaveform`, `Radar`, `RadioTower`, `CircleDot`, `RotateCw`, `RotateCcw`, `FolderSync`, `CloudUpload`, `CloudDownload`, `HardDriveUpload`, `HardDriveDownload`.
+- 25 reactions that play once: `HeartBurst`, `HeartCrack`, `HeartPlus`, `HandHeart`, `PartyPopper`, `BellDot`, `Laugh`, `Frown`, `Angry`, `Meh`, `Annoyed`, `SmilePlus`, `Hand`, `HandMetal`, `Sparkle`, `Crown`, `CheckCheck`, `UserCheck`, `MessageCircleHeart`, `MessageSquareHeart`, `MessageCircleMore`, `MessageCircleQuestion`, `Ghost`, `Bot`, `Megaphone`.
+- `IconMotion.toggle` marks a two-state icon, and the registry's `trigger` can now be `"state"`.
+- 3D icons now start with a part hidden when its resting value says so (a toggle's second state).
+- With `loop`, a one-shot icon starts its next round on the very next frame instead of pausing a frame at rest, so spinners turn without a hitch.

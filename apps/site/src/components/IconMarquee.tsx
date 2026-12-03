@@ -35,7 +35,7 @@ export function IconMarquee() {
             </p>
           </div>
           <span className="hidden font-mono text-[10px] text-muted sm:block">
-            343 mechanics
+            415 mechanics
           </span>
         </div>
 

@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "heart",
+    "like",
+    "love",
+    "reaction",
+    "favorite",
+    "burst"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "Like"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "burst",
+    "duration": 0.72,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

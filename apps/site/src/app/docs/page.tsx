@@ -70,6 +70,24 @@ export function SaveButton({ onSave }: { onSave: () => Promise<void> }) {
   );
 }`;
 
+const toggleCode = `import { useState } from "react";
+import { MenuToggle } from "@moticon/react";
+
+export function MenuButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <button aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <MenuToggle animate={open} />
+    </button>
+  );
+}`;
+
+const loaderCode = `// Spins for as long as the request runs
+<LoaderCircle animate={isLoading} loop trigger="none" />
+
+// A new message arrived: the badge pops in once
+<BellDot animate={hasUnread} trigger="none" />`;
+
 const stylingCode = `<Bell size={32} color="#0a8a55" strokeWidth={1.75} className="notification-icon" />`;
 
 const nextCode = `// app/page.tsx — a Server Component is fine
@@ -231,6 +249,8 @@ const GROUPS = [
       { id: "props", label: "Props" },
       { id: "triggers", label: "When icons play" },
       { id: "from-code", label: "Playing from code" },
+      { id: "toggles", label: "Toggle icons" },
+      { id: "loaders", label: "Loaders and reactions" },
       { id: "levels", label: "Showing a level" },
       { id: "on-view", label: "Playing on scroll" },
       { id: "styling", label: "Styling" },
@@ -365,6 +385,32 @@ export default function DocsPage() {
               settles a pose back to rest.
             </p>
             <CodeBlock code={refCode} />
+          </Section>
+
+          <Section id="toggles" title="Toggle icons">
+            <p>
+              Thirty icons switch between two states: menu and close, play and pause, sound and mute, sun and moon, list
+              and grid, an empty heart and a full one. They show your state instead of reacting to the pointer, so give them{" "}
+              <Code>animate</Code> and they move into the second state and stay there until it turns false.
+            </p>
+            <CodeBlock code={toggleCode} />
+            <p>
+              Their names end in Toggle (MenuToggle, PlayToggle, ThemeToggle, SidebarToggle, ViewToggle and the rest);
+              the <Link href="/icons?category=Toggles" className="text-foreground underline underline-offset-4">Toggles</Link>{" "}
+              category lists them all. Pass <Code>trigger=&quot;auto&quot;</Code> if you want one to preview on hover instead.
+            </p>
+          </Section>
+
+          <Section id="loaders" title="Loaders and reactions">
+            <p>
+              <Link href="/icons?category=Loaders" className="text-foreground underline underline-offset-4">Loaders</Link>{" "}
+              (spinners, typing dots, an equalizer, a radar, syncing and transfer arrows) are drawn to repeat without a
+              seam, so tie them to your loading state with <Code>animate</Code> and <Code>loop</Code>.{" "}
+              <Link href="/icons?category=Reactions" className="text-foreground underline underline-offset-4">Reactions</Link>{" "}
+              (likes, confetti, a notification badge, faces, a crown, read receipts) play once, for a like, a success or a
+              new message.
+            </p>
+            <CodeBlock code={loaderCode} />
           </Section>
 
           <Section id="levels" title="Showing a level">

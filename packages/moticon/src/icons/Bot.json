@@ -1,0 +1,29 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "bot",
+    "robot",
+    "ai",
+    "assistant",
+    "chatbot",
+    "automation"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "Robot",
+    "Assistant"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "beep",
+    "duration": 0.8,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

@@ -151,6 +151,25 @@ own, for icons you drive from state:
 Most icons play once and land at rest, even if the pointer leaves halfway;
 arrows, chevrons and toggles lean into a pose while active.
 
+## Toggles, loaders and reactions
+
+The 30 icons ending in `Toggle` switch between two states and follow your
+state instead of the pointer: `MenuToggle` (menu and close), `PlayToggle`,
+`ThemeToggle`, `SidebarToggle`, `FullscreenToggle`, `ViewToggle` (list and
+grid), `HeartToggle` and the rest.
+
+```tsx
+<button aria-expanded={open} onClick={() => setOpen(!open)}>
+  <MenuToggle animate={open} />
+</button>
+```
+
+The Loaders category (spinners, typing dots, an equalizer, a radar, sync
+and transfer arrows) repeats without a seam:
+`<LoaderCircle animate={isLoading} loop trigger="none" />`. The Reactions
+category (`HeartBurst`, `PartyPopper`, `BellDot`, faces, `Crown`,
+`CheckCheck` and more) plays once for a like, a success or a new message.
+
 ## 3D
 
 ```bash
@@ -163,7 +182,7 @@ import { Bell } from "@moticon/react/3d";
 <Bell size={120} />
 ```
 
-The same 343 icons as glossy, lit shapes with the same motion. Only code that
+The same 415 icons as glossy, lit shapes with the same motion. Only code that
 imports from `@moticon/react/3d` loads three.js. `render3DImage` and
 `export3DModel` turn any of them into a transparent PNG or a GLB model.
 

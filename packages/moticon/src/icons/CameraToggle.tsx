@@ -1,0 +1,30 @@
+"use client";
+
+import { createIcon } from "../core/createIcon";
+
+export const CameraToggle = /* @__PURE__ */ createIcon(
+  "CameraToggle",
+  [
+    [
+      "path",
+      {
+        d: "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z",
+      },
+    ],
+    ["circle", { cx: "12", cy: "13", r: "3" }],
+    ["path", { d: "m2 2 20 20" }],
+  ],
+  {
+    mode: "hold",
+    toggle: true,
+    parts: [
+      { nodes: [1], origin: [12, 13], to: { scale: 0.4 } },
+      {
+        nodes: [2],
+        from: { pathLength: 0, opacity: 0 },
+        to: { pathLength: 1, opacity: 1 },
+        delay: 0.04,
+      },
+    ],
+  }
+);

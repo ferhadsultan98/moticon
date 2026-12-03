@@ -21,7 +21,7 @@ export const IconCell = memo(function IconCell({
   const Icon = iconComponents[meta.name];
   const [copied, setCopied] = useState(false);
   // Same element between renders, so showing or hiding a tile never re-renders its animated icon.
-  const glyph = useMemo(() => (Icon ? <Icon size={size} strokeWidth={1.75} /> : null), [Icon, size]);
+  const glyph = useMemo(() => (Icon ? <Icon size={size} strokeWidth={1.75} trigger="auto" /> : null), [Icon, size]);
 
   if (!Icon) return null;
 

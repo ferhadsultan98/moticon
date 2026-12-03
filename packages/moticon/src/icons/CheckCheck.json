@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "read",
+    "seen",
+    "delivered",
+    "double check",
+    "message",
+    "done"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "ReadReceipt"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "tick",
+    "duration": 0.53,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

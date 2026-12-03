@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "annoyed",
+    "eye roll",
+    "emoji",
+    "bored",
+    "reaction",
+    "face"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "EyeRoll"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "eye roll",
+    "duration": 0.9,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

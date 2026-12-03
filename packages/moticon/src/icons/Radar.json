@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "radar",
+    "scan",
+    "search",
+    "nearby",
+    "detect",
+    "locating"
+  ],
+  "categories": [
+    "Loaders"
+  ],
+  "aliases": [
+    "Scan"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "sweep",
+    "duration": 1.2,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

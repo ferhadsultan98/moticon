@@ -213,7 +213,7 @@ export function IconBrowser({
         </>
       ) : (
         /* Every icon stays mounted: filters and sorting only hide and reorder,
-           so typing or switching categories never rebuilds 343 animated icons. */
+           so typing or switching categories never rebuilds 415 animated icons. */
         <div className="mt-4 grid grid-cols-3 gap-1 min-[480px]:grid-cols-4 sm:grid-cols-6 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-10">
           {iconMeta.map((meta) => (
             <IconCell key={meta.name} meta={meta} size={size} hidden={!order.has(meta.name)} order={order.get(meta.name) ?? 0} />

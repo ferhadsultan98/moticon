@@ -1,0 +1,29 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "ellipsis",
+    "typing",
+    "dots",
+    "more",
+    "loading",
+    "chat"
+  ],
+  "categories": [
+    "Loaders"
+  ],
+  "aliases": [
+    "MoreHorizontal",
+    "Typing"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "bounce",
+    "duration": 0.69,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

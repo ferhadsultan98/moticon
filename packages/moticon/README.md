@@ -6,7 +6,7 @@
 [![bundle size](https://img.shields.io/bundlephobia/minzip/@moticon/react?color=3dff9e)](https://bundlephobia.com/package/@moticon/react)
 [![license](https://img.shields.io/npm/l/@moticon/react?color=3dff9e)](https://github.com/ferhadsultan98/moticon/blob/main/packages/moticon/LICENSE)
 
-343 animated React icons, each modeling a real physical mechanic — swing,
+415 animated React icons, each modeling a real physical mechanic — swing,
 drip, unfurl, snap — instead of a generic scale/opacity tween applied to
 every icon, and the same set in 3D. Built on [motion](https://motion.dev)
 (Framer Motion) and [three.js](https://threejs.org).
@@ -115,6 +115,31 @@ export function SaveButton({ onSave }: { onSave: () => Promise<void> }) {
 `stop()` lets a one-shot motion finish; a held pose settles back to rest.
 
 Icons are hidden from screen readers (`aria-hidden`) unless you give them an `aria-label`, `aria-labelledby` or `role`.
+
+## Toggle icons
+
+Thirty icons, all named `…Toggle`, switch between two states and follow your
+state rather than the pointer: `MenuToggle`, `PlayToggle`, `ThemeToggle`,
+`SidebarToggle`, `FullscreenToggle`, `ViewToggle`, `HeartToggle` and the rest.
+`animate` moves one into its second state and keeps it there.
+
+```tsx
+<button aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+  <MenuToggle animate={open} />
+</button>
+```
+
+## Loaders and reactions
+
+Loaders (the `Loaders` category: spinners, typing dots, an equalizer, a
+radar, sync and transfer arrows) repeat without a seam.
+
+```tsx
+<LoaderCircle animate={isLoading} loop trigger="none" />
+```
+
+Reactions (the `Reactions` category: `HeartBurst`, `PartyPopper`, `BellDot`,
+faces, `Crown`, `CheckCheck` and more) play once.
 
 ## Showing a level
 

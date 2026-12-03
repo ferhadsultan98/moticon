@@ -1,9 +1,9 @@
 {
   "generatedFrom": "packages/moticon/src/icons",
-  "iconCount": 343,
+  "iconCount": 415,
   "helper": {
     "name": "moticon-motion",
-    "source": "\"use client\";\n\n// moticon-motion: the runtime that plays moticon icons (createIcon + types).\n// Vendored from @moticon/react; every icon file imports createIcon from here.\n\nimport type { SVGAttributes } from \"react\";\nimport {\r\n  createElement,\r\n  forwardRef,\r\n  useCallback,\r\n  useEffect,\r\n  useImperativeHandle,\r\n  useMemo,\r\n  useRef,\r\n  type ComponentType,\r\n  type ForwardRefExoticComponent,\r\n  type ReactNode,\r\n  type RefAttributes,\r\n} from \"react\";\nimport { motion, useAnimationControls, useReducedMotion } from \"motion/react\";\n\n/** The controls an icon listens to: hovering or focusing any of them plays the icons inside. */\r\nexport const TRIGGER_SELECTOR = [\r\n  \"a[href]\",\r\n  \"button\",\r\n  \"label\",\r\n  \"summary\",\r\n  '[role=\"button\"]',\r\n  '[role=\"link\"]',\r\n  '[role=\"menuitem\"]',\r\n  '[role=\"menuitemcheckbox\"]',\r\n  '[role=\"menuitemradio\"]',\r\n  '[role=\"tab\"]',\r\n  '[role=\"option\"]',\r\n  '[role=\"switch\"]',\r\n  '[role=\"checkbox\"]',\r\n  '[role=\"radio\"]',\r\n  \"[data-moticon-trigger]\",\r\n].join(\",\");\n\n/**\r\n * Where an icon listens for the pointer and keyboard focus.\r\n *\r\n * - `\"auto\"`: the nearest button, link, label, menu item, tab or element with\r\n *   `data-moticon-trigger` around the icon, so hovering or focusing the whole\r\n *   control plays it. Falls back to the icon itself when there is none.\r\n * - `\"self\"`: only the icon itself.\r\n * - `\"none\"`: never on its own. Play it with the `animate` prop or the ref.\r\n */\r\nexport type MoticonTrigger = \"auto\" | \"self\" | \"none\";\r\n\r\nexport interface MoticonIconProps\r\n  extends Omit<SVGAttributes<SVGSVGElement>, \"color\" | \"ref\"> {\r\n  /** Width and height in pixels (or any CSS length). Default `24`. */\r\n  size?: number | string;\r\n  /** Stroke color. Default `\"currentColor\"`. */\r\n  color?: string;\r\n  /** Stroke width in viewBox units. Default `2`. */\r\n  strokeWidth?: number | string;\r\n  /** What plays the icon. Default `\"auto\"`. */\r\n  trigger?: MoticonTrigger;\r\n  /**\r\n   * Plays the icon while `true`, whatever the pointer does. Use it to tie the\r\n   * motion to your own state (loading, success, open).\r\n   */\r\n  animate?: boolean;\r\n  /** @deprecated Same as `animate` (the name used by 0.2 previews). */\r\n  force?: boolean;\r\n  /** Repeat the motion for as long as the icon is active. Default `false`. */\r\n  loop?: boolean;\r\n  /** Playback rate: `2` is twice as fast, `0.5` half as fast. Default `1`. */\r\n  speed?: number;\r\n  /**\r\n   * The level the icon shows, from 0 to 1, on icons that have levels: Wifi and\r\n   * Signal light up their bars, Volume2 its waves, BatteryFull its cells,\r\n   * Battery fills up and Gauge turns its needle. Changes glide into place.\r\n   */\r\n  value?: number;\r\n  /**\r\n   * Play once when at least 60% of the icon scrolls into view.\r\n   * `\"always\"` plays again every time it comes back into view.\r\n   */\r\n  playOnView?: boolean | \"always\";\r\n}\r\n\r\n/** How an icon shows a `value`. Node indexes point into the icon's nodes. */\r\nexport type IconLevels =\r\n  /** Each node lights up in turn; unlit ones dim. */\r\n  | { kind: \"steps\"; nodes: readonly number[] }\r\n  /** One node grows from `origin` along x, from nothing to `max` units wide. */\r\n  | { kind: \"fill\"; node: number; max: number; origin: readonly [number, number] }\r\n  /** One node turns around `origin`: `from` degrees at 0, `to` at 1; `drawn` is the angle the shape is drawn at. */\r\n  | { kind: \"turn\"; node: number; origin: readonly [number, number]; from: number; to: number; drawn: number };\r\n\r\n/** What a `ref` on an icon gives you. */\r\nexport interface MoticonHandle {\r\n  /** Play the motion (it keeps going while active if `loop` is set). */\r\n  start(): void;\r\n  /** Let the motion finish and settle back to rest. */\r\n  stop(): void;\r\n  /** The rendered `<svg>` element. */\r\n  readonly element: SVGSVGElement | null;\r\n}\r\n\r\n/** One SVG child of an icon: tag name and its attributes. */\r\nexport type IconNode = readonly [\r\n  tag: \"path\" | \"circle\" | \"line\" | \"rect\" | \"polyline\" | \"polygon\" | \"ellipse\",\r\n  attrs: Readonly<Record<string, string | number>>,\r\n];\r\n\r\nexport type Easing =\r\n  | \"linear\"\r\n  | \"easeIn\"\r\n  | \"easeOut\"\r\n  | \"easeInOut\"\r\n  | \"circIn\"\r\n  | \"circOut\"\r\n  | \"circInOut\"\r\n  | \"backIn\"\r\n  | \"backOut\"\r\n  | \"backInOut\"\r\n  | \"anticipate\"\r\n  | readonly [number, number, number, number];\r\n\r\ntype MotionValueTarget = number | string | readonly (number | string)[];\r\n\r\n/** A piece of an icon that moves, and how it moves. */\r\nexport interface IconPart {\r\n  /** Indexes into the icon's nodes, or `\"all\"` for the whole icon. */\r\n  nodes: readonly number[] | \"all\";\r\n  /** Pivot point in viewBox units (24 x 24). Default: the icon's center. */\r\n  origin?: readonly [number, number];\r\n  /**\r\n   * Values to animate to. Arrays are keyframes. In `\"once\"` icons the last\r\n   * keyframe must land back on the resting value.\r\n   */\r\n  to: Readonly<Record<string, MotionValueTarget>>;\r\n  /** Resting values, when they are not the usual 0 / 1 / drawn attribute. */\r\n  from?: Readonly<Record<string, number | string>>;\r\n  /** Seconds. Leave out in `\"hold\"` icons to use the built-in bouncy pose timing. */\r\n  duration?: number;\r\n  /** Seconds before this part starts. */\r\n  delay?: number;\r\n  /** Extra delay per node, so several nodes start one after another. */\r\n  stagger?: number;\r\n  ease?: Easing | readonly Easing[];\r\n  times?: readonly number[];\r\n  /** Per-value overrides, for example a quicker fade beside a longer draw. */\r\n  values?: Readonly<\r\n    Record<string, { duration?: number; delay?: number; ease?: Easing; times?: readonly number[] }>\r\n  >;\r\n}\r\n\r\nexport interface IconMotion {\r\n  /**\r\n   * - `\"once\"`: plays start to finish and lands back at rest, even if the\r\n   *   pointer leaves halfway.\r\n   * - `\"hold\"`: moves to a new pose while active and settles back after.\r\n   */\r\n  mode: \"once\" | \"hold\";\r\n  parts: readonly IconPart[];\r\n}\n\n/**\r\n * Pose changes use Material 3's \"expressive fast spatial\" spring, written as\r\n * the curve Material publishes for the web: it overshoots and settles.\r\n */\r\nconst POSE_IN = { duration: 0.35, ease: [0.42, 1.67, 0.21, 0.9] } as const;\r\n/** Coming back to rest uses \"standard fast spatial\": almost no bounce. */\r\nconst POSE_OUT = { duration: 0.35, ease: [0.27, 1.06, 0.18, 1] } as const;\r\n/** In-out curve for each segment of keyframed motion. */\r\nconst SOFT_EASE = [0.45, 0, 0.25, 1] as const;\r\nconst DEFAULT_DURATION = 0.7;\r\n/** How long a tap keeps a `\"hold\"` icon in its pose on touch screens. */\r\nconst TAP_HOLD_SECONDS = 0.9;\r\n\r\nconst REST_DEFAULTS: Record<string, number> = {\r\n  x: 0,\r\n  y: 0,\r\n  rotate: 0,\r\n  skewX: 0,\r\n  skewY: 0,\r\n  pathOffset: 0,\r\n  scale: 1,\r\n  scaleX: 1,\r\n  scaleY: 1,\r\n  opacity: 1,\r\n  pathLength: 1,\r\n};\r\n\r\n/** Values that live on the shape itself, so the shape has to be the motion element. */\r\nconst SHAPE_KEYS = new Set([\r\n  \"pathLength\",\r\n  \"pathOffset\",\r\n  \"pathSpacing\",\r\n  \"d\",\r\n  \"cx\",\r\n  \"cy\",\r\n  \"r\",\r\n  \"rx\",\r\n  \"ry\",\r\n  \"x1\",\r\n  \"x2\",\r\n  \"y1\",\r\n  \"y2\",\r\n  \"width\",\r\n  \"height\",\r\n  \"points\",\r\n]);\r\n\r\n\r\n\r\ntype AnyProps = Record<string, unknown>;\r\nconst M = motion as unknown as Record<string, ComponentType<AnyProps>>;\r\n\r\nfunction pose(curve: typeof POSE_IN | typeof POSE_OUT, speed: number) {\r\n  return { duration: curve.duration / speed, ease: curve.ease };\r\n}\r\n\r\nfunction firstValue(v: unknown) {\r\n  return Array.isArray(v) ? v[0] : v;\r\n}\r\n\r\nfunction restValues(part: IconPart, node: IconNode | undefined) {\r\n  const rest: AnyProps = {};\r\n  for (const key of Object.keys(part.to)) {\r\n    if (part.from && key in part.from) rest[key] = part.from[key];\r\n    else if (key in REST_DEFAULTS) rest[key] = REST_DEFAULTS[key];\r\n    else if (node && node[1][key] !== undefined) {\r\n      const raw = node[1][key];\r\n      const num = typeof raw === \"number\" ? raw : Number(raw);\r\n      rest[key] = Number.isNaN(num) ? raw : num;\r\n    } else rest[key] = firstValue(part.to[key]);\r\n  }\r\n  return rest;\r\n}\r\n\r\nfunction buildVariants(\r\n  part: IconPart,\r\n  mode: IconMotion[\"mode\"],\r\n  speed: number,\r\n  node: IconNode | undefined,\r\n  order: number\r\n) {\r\n  const delay = ((part.delay ?? 0) + (part.stagger ?? 0) * order) / speed;\r\n  const keyframed =\r\n    mode === \"once\" ||\r\n    part.duration !== undefined ||\r\n    Object.values(part.to).some((v) => Array.isArray(v));\r\n  const ease = part.ease ?? SOFT_EASE;\r\n  const transition: AnyProps = keyframed\r\n    ? {\r\n        duration: (part.duration ?? DEFAULT_DURATION) / speed,\r\n        delay,\r\n        ease,\r\n        ...(part.times ? { times: part.times } : {}),\r\n      }\r\n    : { ...pose(POSE_IN, speed), delay };\r\n  if (part.values) {\r\n    for (const [key, v] of Object.entries(part.values)) {\r\n      transition[key] = {\r\n        duration: (v.duration ?? part.duration ?? DEFAULT_DURATION) / speed,\r\n        delay: delay + (v.delay ?? 0) / speed,\r\n        ease: v.ease ?? ease,\r\n        ...(v.times ? { times: v.times } : {}),\r\n      };\r\n    }\r\n  }\r\n  return {\r\n    rest: { ...restValues(part, node), transition: pose(POSE_OUT, speed) },\r\n    play: { ...part.to, transition },\r\n  };\r\n}\r\n\r\nfunction originStyle(part: IconPart) {\r\n  const [ox, oy] = part.origin ?? [12, 12];\r\n  return { originX: `${ox}px`, originY: `${oy}px`, transformBox: \"view-box\" };\r\n}\r\n\r\nfunction isShapePart(part: IconPart) {\r\n  return Object.keys(part.to).some((k) => SHAPE_KEYS.has(k));\r\n}\r\n\r\nconst LEVEL_DIM = 0.22;\r\nconst LEVEL_EASE = \"cubic-bezier(0.42, 1.67, 0.21, 0.9)\";\r\n\r\n/** CSS variables that place an icon's level parts for a given value. */\r\nfunction levelVars(levels: IconLevels, value: number, reduced: boolean): Record<string, string> {\r\n  const v = Math.min(1, Math.max(0, value));\r\n  const vars: Record<string, string> = { \"--mi-level-dur\": reduced ? \"0ms\" : \"280ms\" };\r\n  if (levels.kind === \"steps\") {\r\n    const n = levels.nodes.length;\r\n    levels.nodes.forEach((_, k) => {\r\n      vars[`--mi-level-${k}`] = String(v > k / n + 1e-6 ? 1 : LEVEL_DIM);\r\n    });\r\n  } else if (levels.kind === \"fill\") {\r\n    vars[\"--mi-fill\"] = String(v);\r\n  } else {\r\n    vars[\"--mi-turn\"] = `${levels.from + (levels.to - levels.from) * v - levels.drawn}deg`;\r\n  }\r\n  return vars;\r\n}\r\n\r\n/** Wraps a level node so CSS variables on the svg can light, fill or turn it. */\r\nfunction wrapLevel(levels: IconLevels | undefined, i: number, node: ReactNode): ReactNode {\r\n  if (!levels) return node;\r\n  if (levels.kind === \"steps\") {\r\n    const k = levels.nodes.indexOf(i);\r\n    if (k < 0) return node;\r\n    return createElement(\r\n      \"g\",\r\n      { key: `l${i}`, style: { opacity: `var(--mi-level-${k}, 1)`, transition: \"opacity var(--mi-level-dur, 280ms) ease\" } },\r\n      node\r\n    );\r\n  }\r\n  if (levels.node !== i) return node;\r\n  const [ox, oy] = levels.origin;\r\n  const transform = levels.kind === \"fill\" ? \"scaleX(var(--mi-fill, 1))\" : \"rotate(var(--mi-turn, 0deg))\";\r\n  return createElement(\r\n    \"g\",\r\n    {\r\n      key: `l${i}`,\r\n      style: {\r\n        transform,\r\n        transformOrigin: `${ox}px ${oy}px`,\r\n        transformBox: \"view-box\",\r\n        transition: `transform calc(var(--mi-level-dur, 280ms) * 1.5) ${LEVEL_EASE}`,\r\n      },\r\n    },\r\n    node\r\n  );\r\n}\r\n\r\nfunction renderTree(\r\n  nodes: readonly IconNode[],\r\n  spec: IconMotion,\r\n  speed: number,\r\n  levels?: IconLevels\r\n): ReactNode[] {\r\n  const all = nodes.map((_, i) => i);\r\n  const covers = (part: IconPart, i: number) => part.nodes === \"all\" || part.nodes.includes(i);\r\n  const groupParts = spec.parts.filter((p) => !isShapePart(p));\r\n  const shapeParts = spec.parts.filter(isShapePart);\r\n\r\n  const renderNode = (i: number): ReactNode => {\r\n    const [tag, baseAttrs] = nodes[i];\r\n    // A filling node is drawn at full size and scaled down to the value.\r\n    const attrs = levels?.kind === \"fill\" && levels.node === i ? { ...baseAttrs, width: levels.max } : baseAttrs;\r\n    const part = shapeParts.find((p) => covers(p, i));\r\n    if (!part) return wrapLevel(levels, i, createElement(tag, { key: `n${i}`, ...attrs }));\r\n    const order = part.nodes === \"all\" ? i : part.nodes.indexOf(i);\r\n    return wrapLevel(\r\n      levels,\r\n      i,\r\n      createElement(M[tag], {\r\n        key: `n${i}`,\r\n        ...attrs,\r\n        style: originStyle(part),\r\n        variants: buildVariants(part, spec.mode, speed, [tag, attrs], order),\r\n      })\r\n    );\r\n  };\r\n\r\n  const build = (indices: number[], parts: IconPart[]): ReactNode[] => {\r\n    const out: ReactNode[] = [];\r\n    const used = new Set<number>();\r\n    for (const i of indices) {\r\n      if (used.has(i)) continue;\r\n      const part = parts.find((p) => covers(p, i));\r\n      if (!part) {\r\n        used.add(i);\r\n        out.push(renderNode(i));\r\n        continue;\r\n      }\r\n      const members = indices.filter((j) => covers(part, j));\r\n      members.forEach((j) => used.add(j));\r\n      const single = members.length === 1 ? nodes[members[0]] : undefined;\r\n      out.push(\r\n        createElement(\r\n          M.g,\r\n          {\r\n            key: `g${spec.parts.indexOf(part)}-${i}`,\r\n            style: originStyle(part),\r\n            variants: buildVariants(part, spec.mode, speed, single, 0),\r\n          },\r\n          build(\r\n            members,\r\n            parts.filter((p) => p !== part)\r\n          )\r\n        )\r\n      );\r\n    }\r\n    return out;\r\n  };\r\n\r\n  return build(all, groupParts);\r\n}\r\n\r\n/**\r\n * Builds a moticon icon component from its SVG nodes and its motion.\r\n */\r\nexport function createIcon(\r\n  displayName: string,\r\n  nodes: readonly IconNode[],\r\n  spec: IconMotion,\r\n  levels?: IconLevels\r\n): MoticonIcon {\r\n  const Icon = forwardRef<MoticonHandle, MoticonIconProps>(function MoticonIcon(\r\n    {\r\n      size = 24,\r\n      color = \"currentColor\",\r\n      strokeWidth = 2,\r\n      trigger = \"auto\",\r\n      animate: animateProp,\r\n      force,\r\n      loop = false,\r\n      speed = 1,\r\n      value,\r\n      playOnView = false,\r\n      style,\r\n      children,\r\n      ...rest\r\n    },\r\n    ref\r\n  ) {\r\n    // `force` is the name the 0.2 previews used for `animate`; both work.\r\n    const animate = animateProp ?? force;\r\n    const svgRef = useRef<SVGSVGElement>(null);\r\n    const controls = useAnimationControls();\r\n    const reduced = useReducedMotion();\r\n    const rate = speed > 0 ? speed : 1;\r\n\r\n    const sources = useRef(new Set<string>());\r\n    const running = useRef(false);\r\n    const alive = useRef(true);\r\n    const settings = useRef({ loop, reduced, rate });\r\n    settings.current = { loop, reduced, rate };\r\n\r\n    useEffect(() => {\r\n      alive.current = true;\r\n      return () => {\r\n        alive.current = false;\r\n      };\r\n    }, []);\r\n\r\n    const active = () => sources.current.size > 0;\r\n\r\n    const runOnce = useCallback(async () => {\r\n      if (running.current) return;\r\n      running.current = true;\r\n      try {\r\n        do {\r\n          await controls.start(\"play\");\r\n          if (!alive.current) return;\r\n          // Reset a frame later: a busy page can still flush the last frame\r\n          // after the promise resolves, which would undo an immediate reset.\r\n          await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));\r\n          if (!alive.current) return;\r\n          controls.set(\"rest\");\r\n        } while (settings.current.loop && active() && alive.current);\r\n      } catch {\r\n        // The icon unmounted (or remounted) mid-play; there is nothing left to reset.\r\n      } finally {\r\n        running.current = false;\r\n      }\r\n    }, [controls]);\r\n\r\n    const runHold = useCallback(async () => {\r\n      if (!settings.current.loop) {\r\n        controls.start(\"play\");\r\n        return;\r\n      }\r\n      if (running.current) return;\r\n      running.current = true;\r\n      try {\r\n        while (active() && alive.current) {\r\n          await controls.start(\"play\");\r\n          if (!active() || !alive.current) break;\r\n          await controls.start(\"rest\");\r\n        }\r\n      } catch {\r\n        // The icon unmounted mid-loop.\r\n      } finally {\r\n        running.current = false;\r\n        if (alive.current && !active()) {\r\n          try {\r\n            controls.start(\"rest\");\r\n          } catch {\r\n            // Not mounted any more.\r\n          }\r\n        }\r\n      }\r\n    }, [controls]);\r\n\r\n    const activate = useCallback(\r\n      (source: string) => {\r\n        const wasActive = active();\r\n        sources.current.add(source);\r\n        if (settings.current.reduced) return;\r\n        if (spec.mode === \"once\") runOnce();\r\n        else if (!wasActive) runHold();\r\n      },\r\n      [runOnce, runHold]\r\n    );\r\n\r\n    const deactivate = useCallback(\r\n      (source: string) => {\r\n        if (!sources.current.delete(source)) return;\r\n        if (spec.mode === \"hold\" && !active() && !running.current) controls.start(\"rest\");\r\n      },\r\n      [controls]\r\n    );\r\n\r\n    const tap = useCallback(() => {\r\n      if (spec.mode === \"once\") {\r\n        activate(\"tap\");\r\n        deactivate(\"tap\");\r\n        return;\r\n      }\r\n      activate(\"tap\");\r\n      window.setTimeout(() => deactivate(\"tap\"), (TAP_HOLD_SECONDS * 1000) / settings.current.rate);\r\n    }, [activate, deactivate]);\r\n\r\n    useImperativeHandle(\r\n      ref,\r\n      () => ({\r\n        start: () => activate(\"ref\"),\r\n        stop: () => deactivate(\"ref\"),\r\n        get element() {\r\n          return svgRef.current;\r\n        },\r\n      }),\r\n      [activate, deactivate]\r\n    );\r\n\r\n    useEffect(() => {\r\n      if (animate) activate(\"prop\");\r\n      else deactivate(\"prop\");\r\n    }, [animate, activate, deactivate]);\r\n\r\n    useEffect(() => {\r\n      const svg = svgRef.current;\r\n      const liveSources = sources.current;\r\n      if (!svg || trigger === \"none\") return;\r\n      const host =\r\n        trigger === \"auto\"\r\n          ? (svg.parentElement?.closest(TRIGGER_SELECTOR) as HTMLElement | null)\r\n          : null;\r\n      const outer: Element = host ?? svg;\r\n      const cleanups: (() => void)[] = [];\r\n      const on = <K extends keyof HTMLElementEventMap>(\r\n        el: Element,\r\n        type: K,\r\n        fn: (e: HTMLElementEventMap[K]) => void\r\n      ) => {\r\n        el.addEventListener(type, fn as EventListener);\r\n        cleanups.push(() => el.removeEventListener(type, fn as EventListener));\r\n      };\r\n\r\n      for (const el of host ? [host, svg] : [svg]) {\r\n        const source = el === svg ? \"pointer-icon\" : \"pointer-host\";\r\n        on(el, \"pointerenter\", (e) => {\r\n          if (e.pointerType !== \"touch\") activate(source);\r\n        });\r\n        on(el, \"pointerleave\", (e) => {\r\n          if (e.pointerType !== \"touch\") deactivate(source);\r\n        });\r\n      }\r\n      on(outer, \"pointerdown\", (e) => {\r\n        if (e.pointerType === \"mouse\") {\r\n          if (spec.mode === \"once\" && !running.current) tap();\r\n          return;\r\n        }\r\n        tap();\r\n      });\r\n      if (host) {\r\n        on(host, \"focusin\", (e) => {\r\n          let visible = true;\r\n          try {\r\n            visible = host.matches(\":focus-visible\") || (e.target as Element).matches(\":focus-visible\");\r\n          } catch {\r\n            visible = true;\r\n          }\r\n          if (visible) activate(\"focus\");\r\n        });\r\n        on(host, \"focusout\", (e) => {\r\n          if (!host.contains(e.relatedTarget as Node | null)) deactivate(\"focus\");\r\n        });\r\n      }\r\n      return () => {\r\n        cleanups.forEach((fn) => fn());\r\n        [\"pointer-icon\", \"pointer-host\", \"focus\"].forEach((s) => liveSources.delete(s));\r\n      };\r\n    }, [trigger, activate, deactivate, tap]);\r\n\r\n    useEffect(() => {\r\n      const svg = svgRef.current;\r\n      if (!svg || !playOnView || typeof IntersectionObserver === \"undefined\") return;\r\n      let played = false;\r\n      const observer = new IntersectionObserver(\r\n        ([entry]) => {\r\n          if (!entry?.isIntersecting || (played && playOnView !== \"always\")) return;\r\n          played = true;\r\n          activate(\"view\");\r\n          if (spec.mode === \"once\") deactivate(\"view\");\r\n          else window.setTimeout(() => deactivate(\"view\"), 1100 / settings.current.rate);\r\n          if (playOnView !== \"always\") observer.disconnect();\r\n        },\r\n        { threshold: 0.6 }\r\n      );\r\n      observer.observe(svg);\r\n      return () => observer.disconnect();\r\n    }, [playOnView, activate, deactivate]);\r\n\r\n    const hasLevels = Boolean(levels) && value !== undefined;\r\n    const tree = useMemo(() => renderTree(nodes, spec, rate, hasLevels ? levels : undefined), [rate, hasLevels]);\r\n    const vars = hasLevels && levels ? levelVars(levels, value as number, Boolean(reduced)) : null;\r\n\r\n    const labelled =\r\n      rest[\"aria-label\"] !== undefined ||\r\n      rest[\"aria-labelledby\"] !== undefined ||\r\n      rest.role !== undefined;\r\n\r\n    return (\r\n      <svg\r\n        ref={svgRef}\r\n        xmlns=\"http://www.w3.org/2000/svg\"\r\n        width={size}\r\n        height={size}\r\n        viewBox=\"0 0 24 24\"\r\n        fill=\"none\"\r\n        stroke={color}\r\n        strokeWidth={strokeWidth}\r\n        strokeLinecap=\"round\"\r\n        strokeLinejoin=\"round\"\r\n        aria-hidden={labelled ? undefined : true}\r\n        style={{ overflow: \"visible\", ...vars, ...style }}\r\n        {...rest}\r\n      >\r\n        {children}\r\n        <motion.g initial=\"rest\" animate={controls}>\r\n          {tree}\r\n        </motion.g>\r\n      </svg>\r\n    );\r\n  });\r\n  Icon.displayName = displayName;\r\n  return Object.assign(Icon, { nodes, motion: spec, levels });\r\n}\r\n\r\n/** An icon component, with its shapes and motion readable for docs and tooling. */\r\nexport type MoticonIcon = ForwardRefExoticComponent<MoticonIconProps & RefAttributes<MoticonHandle>> & {\r\n  readonly nodes: readonly IconNode[];\r\n  readonly motion: IconMotion;\r\n  /** Present on icons that can show a `value`. */\r\n  readonly levels?: IconLevels;\r\n};\n"
+    "source": "\"use client\";\n\n// moticon-motion: the runtime that plays moticon icons (createIcon + types).\n// Vendored from @moticon/react; every icon file imports createIcon from here.\n\nimport type { SVGAttributes } from \"react\";\nimport {\r\n  createElement,\r\n  forwardRef,\r\n  useCallback,\r\n  useEffect,\r\n  useImperativeHandle,\r\n  useMemo,\r\n  useRef,\r\n  type ComponentType,\r\n  type ForwardRefExoticComponent,\r\n  type ReactNode,\r\n  type RefAttributes,\r\n} from \"react\";\nimport { motion, useAnimationControls, useReducedMotion } from \"motion/react\";\n\n/** The controls an icon listens to: hovering or focusing any of them plays the icons inside. */\r\nexport const TRIGGER_SELECTOR = [\r\n  \"a[href]\",\r\n  \"button\",\r\n  \"label\",\r\n  \"summary\",\r\n  '[role=\"button\"]',\r\n  '[role=\"link\"]',\r\n  '[role=\"menuitem\"]',\r\n  '[role=\"menuitemcheckbox\"]',\r\n  '[role=\"menuitemradio\"]',\r\n  '[role=\"tab\"]',\r\n  '[role=\"option\"]',\r\n  '[role=\"switch\"]',\r\n  '[role=\"checkbox\"]',\r\n  '[role=\"radio\"]',\r\n  \"[data-moticon-trigger]\",\r\n].join(\",\");\n\n/**\r\n * Where an icon listens for the pointer and keyboard focus.\r\n *\r\n * - `\"auto\"`: the nearest button, link, label, menu item, tab or element with\r\n *   `data-moticon-trigger` around the icon, so hovering or focusing the whole\r\n *   control plays it. Falls back to the icon itself when there is none.\r\n * - `\"self\"`: only the icon itself.\r\n * - `\"none\"`: never on its own. Play it with the `animate` prop or the ref.\r\n */\r\nexport type MoticonTrigger = \"auto\" | \"self\" | \"none\";\r\n\r\nexport interface MoticonIconProps\r\n  extends Omit<SVGAttributes<SVGSVGElement>, \"color\" | \"ref\"> {\r\n  /** Width and height in pixels (or any CSS length). Default `24`. */\r\n  size?: number | string;\r\n  /** Stroke color. Default `\"currentColor\"`. */\r\n  color?: string;\r\n  /** Stroke width in viewBox units. Default `2`. */\r\n  strokeWidth?: number | string;\r\n  /** What plays the icon. Default `\"auto\"`, or `\"none\"` on toggle icons. */\r\n  trigger?: MoticonTrigger;\r\n  /**\r\n   * Plays the icon while `true`, whatever the pointer does. Use it to tie the\r\n   * motion to your own state (loading, success, open).\r\n   */\r\n  animate?: boolean;\r\n  /** @deprecated Same as `animate` (the name used by 0.2 previews). */\r\n  force?: boolean;\r\n  /** Repeat the motion for as long as the icon is active. Default `false`. */\r\n  loop?: boolean;\r\n  /** Playback rate: `2` is twice as fast, `0.5` half as fast. Default `1`. */\r\n  speed?: number;\r\n  /**\r\n   * The level the icon shows, from 0 to 1, on icons that have levels: Wifi and\r\n   * Signal light up their bars, Volume2 its waves, BatteryFull its cells,\r\n   * Battery fills up and Gauge turns its needle. Changes glide into place.\r\n   */\r\n  value?: number;\r\n  /**\r\n   * Play once when at least 60% of the icon scrolls into view.\r\n   * `\"always\"` plays again every time it comes back into view.\r\n   */\r\n  playOnView?: boolean | \"always\";\r\n}\r\n\r\n/** How an icon shows a `value`. Node indexes point into the icon's nodes. */\r\nexport type IconLevels =\r\n  /** Each node lights up in turn; unlit ones dim. */\r\n  | { kind: \"steps\"; nodes: readonly number[] }\r\n  /** One node grows from `origin` along x, from nothing to `max` units wide. */\r\n  | { kind: \"fill\"; node: number; max: number; origin: readonly [number, number] }\r\n  /** One node turns around `origin`: `from` degrees at 0, `to` at 1; `drawn` is the angle the shape is drawn at. */\r\n  | { kind: \"turn\"; node: number; origin: readonly [number, number]; from: number; to: number; drawn: number };\r\n\r\n/** What a `ref` on an icon gives you. */\r\nexport interface MoticonHandle {\r\n  /** Play the motion (it keeps going while active if `loop` is set). */\r\n  start(): void;\r\n  /** Let the motion finish and settle back to rest. */\r\n  stop(): void;\r\n  /** The rendered `<svg>` element. */\r\n  readonly element: SVGSVGElement | null;\r\n}\r\n\r\n/** One SVG child of an icon: tag name and its attributes. */\r\nexport type IconNode = readonly [\r\n  tag: \"path\" | \"circle\" | \"line\" | \"rect\" | \"polyline\" | \"polygon\" | \"ellipse\",\r\n  attrs: Readonly<Record<string, string | number>>,\r\n];\r\n\r\nexport type Easing =\r\n  | \"linear\"\r\n  | \"easeIn\"\r\n  | \"easeOut\"\r\n  | \"easeInOut\"\r\n  | \"circIn\"\r\n  | \"circOut\"\r\n  | \"circInOut\"\r\n  | \"backIn\"\r\n  | \"backOut\"\r\n  | \"backInOut\"\r\n  | \"anticipate\"\r\n  | readonly [number, number, number, number];\r\n\r\ntype MotionValueTarget = number | string | readonly (number | string)[];\r\n\r\n/** A piece of an icon that moves, and how it moves. */\r\nexport interface IconPart {\r\n  /** Indexes into the icon's nodes, or `\"all\"` for the whole icon. */\r\n  nodes: readonly number[] | \"all\";\r\n  /** Pivot point in viewBox units (24 x 24). Default: the icon's center. */\r\n  origin?: readonly [number, number];\r\n  /**\r\n   * Values to animate to. Arrays are keyframes. In `\"once\"` icons the last\r\n   * keyframe must land back on the resting value.\r\n   */\r\n  to: Readonly<Record<string, MotionValueTarget>>;\r\n  /** Resting values, when they are not the usual 0 / 1 / drawn attribute. */\r\n  from?: Readonly<Record<string, number | string>>;\r\n  /** Seconds. Leave out in `\"hold\"` icons to use the built-in bouncy pose timing. */\r\n  duration?: number;\r\n  /** Seconds before this part starts. */\r\n  delay?: number;\r\n  /** Extra delay per node, so several nodes start one after another. */\r\n  stagger?: number;\r\n  ease?: Easing | readonly Easing[];\r\n  times?: readonly number[];\r\n  /** Per-value overrides, for example a quicker fade beside a longer draw. */\r\n  values?: Readonly<\r\n    Record<string, { duration?: number; delay?: number; ease?: Easing; times?: readonly number[] }>\r\n  >;\r\n}\r\n\r\nexport interface IconMotion {\r\n  /**\r\n   * - `\"once\"`: plays start to finish and lands back at rest, even if the\r\n   *   pointer leaves halfway.\r\n   * - `\"hold\"`: moves to a new pose while active and settles back after.\r\n   */\r\n  mode: \"once\" | \"hold\";\r\n  parts: readonly IconPart[];\r\n  /**\r\n   * A two-state icon (menu and close, play and pause). It shows your state\r\n   * instead of reacting to the pointer: it does not play on hover, focus or tap\r\n   * unless you pass a `trigger`, and `animate` switches it to its second state.\r\n   * Always a `\"hold\"` icon.\r\n   */\r\n  toggle?: boolean;\r\n}\n\n/**\r\n * Pose changes use Material 3's \"expressive fast spatial\" spring, written as\r\n * the curve Material publishes for the web: it overshoots and settles.\r\n */\r\nconst POSE_IN = { duration: 0.35, ease: [0.42, 1.67, 0.21, 0.9] } as const;\r\n/** Coming back to rest uses \"standard fast spatial\": almost no bounce. */\r\nconst POSE_OUT = { duration: 0.35, ease: [0.27, 1.06, 0.18, 1] } as const;\r\n/** In-out curve for each segment of keyframed motion. */\r\nconst SOFT_EASE = [0.45, 0, 0.25, 1] as const;\r\nconst DEFAULT_DURATION = 0.7;\r\n/** How long a tap keeps a `\"hold\"` icon in its pose on touch screens. */\r\nconst TAP_HOLD_SECONDS = 0.9;\r\n\r\nconst REST_DEFAULTS: Record<string, number> = {\r\n  x: 0,\r\n  y: 0,\r\n  rotate: 0,\r\n  skewX: 0,\r\n  skewY: 0,\r\n  pathOffset: 0,\r\n  scale: 1,\r\n  scaleX: 1,\r\n  scaleY: 1,\r\n  opacity: 1,\r\n  pathLength: 1,\r\n};\r\n\r\n/** Values that live on the shape itself, so the shape has to be the motion element. */\r\nconst SHAPE_KEYS = new Set([\r\n  \"pathLength\",\r\n  \"pathOffset\",\r\n  \"pathSpacing\",\r\n  \"d\",\r\n  \"cx\",\r\n  \"cy\",\r\n  \"r\",\r\n  \"rx\",\r\n  \"ry\",\r\n  \"x1\",\r\n  \"x2\",\r\n  \"y1\",\r\n  \"y2\",\r\n  \"width\",\r\n  \"height\",\r\n  \"points\",\r\n]);\r\n\r\n\r\n\r\ntype AnyProps = Record<string, unknown>;\r\nconst M = motion as unknown as Record<string, ComponentType<AnyProps>>;\r\n\r\nfunction pose(curve: typeof POSE_IN | typeof POSE_OUT, speed: number) {\r\n  return { duration: curve.duration / speed, ease: curve.ease };\r\n}\r\n\r\nfunction firstValue(v: unknown) {\r\n  return Array.isArray(v) ? v[0] : v;\r\n}\r\n\r\nfunction restValues(part: IconPart, node: IconNode | undefined) {\r\n  const rest: AnyProps = {};\r\n  for (const key of Object.keys(part.to)) {\r\n    if (part.from && key in part.from) rest[key] = part.from[key];\r\n    else if (key in REST_DEFAULTS) rest[key] = REST_DEFAULTS[key];\r\n    else if (node && node[1][key] !== undefined) {\r\n      const raw = node[1][key];\r\n      const num = typeof raw === \"number\" ? raw : Number(raw);\r\n      rest[key] = Number.isNaN(num) ? raw : num;\r\n    } else rest[key] = firstValue(part.to[key]);\r\n  }\r\n  return rest;\r\n}\r\n\r\nfunction buildVariants(\r\n  part: IconPart,\r\n  mode: IconMotion[\"mode\"],\r\n  speed: number,\r\n  node: IconNode | undefined,\r\n  order: number\r\n) {\r\n  const delay = ((part.delay ?? 0) + (part.stagger ?? 0) * order) / speed;\r\n  const keyframed =\r\n    mode === \"once\" ||\r\n    part.duration !== undefined ||\r\n    Object.values(part.to).some((v) => Array.isArray(v));\r\n  const ease = part.ease ?? SOFT_EASE;\r\n  const transition: AnyProps = keyframed\r\n    ? {\r\n        duration: (part.duration ?? DEFAULT_DURATION) / speed,\r\n        delay,\r\n        ease,\r\n        ...(part.times ? { times: part.times } : {}),\r\n      }\r\n    : { ...pose(POSE_IN, speed), delay };\r\n  if (part.values) {\r\n    for (const [key, v] of Object.entries(part.values)) {\r\n      transition[key] = {\r\n        duration: (v.duration ?? part.duration ?? DEFAULT_DURATION) / speed,\r\n        delay: delay + (v.delay ?? 0) / speed,\r\n        ease: v.ease ?? ease,\r\n        ...(v.times ? { times: v.times } : {}),\r\n      };\r\n    }\r\n  }\r\n  return {\r\n    rest: { ...restValues(part, node), transition: pose(POSE_OUT, speed) },\r\n    play: { ...part.to, transition },\r\n  };\r\n}\r\n\r\nfunction originStyle(part: IconPart) {\r\n  const [ox, oy] = part.origin ?? [12, 12];\r\n  return { originX: `${ox}px`, originY: `${oy}px`, transformBox: \"view-box\" };\r\n}\r\n\r\nfunction isShapePart(part: IconPart) {\r\n  return Object.keys(part.to).some((k) => SHAPE_KEYS.has(k));\r\n}\r\n\r\nconst LEVEL_DIM = 0.22;\r\nconst LEVEL_EASE = \"cubic-bezier(0.42, 1.67, 0.21, 0.9)\";\r\n\r\n/** CSS variables that place an icon's level parts for a given value. */\r\nfunction levelVars(levels: IconLevels, value: number, reduced: boolean): Record<string, string> {\r\n  const v = Math.min(1, Math.max(0, value));\r\n  const vars: Record<string, string> = { \"--mi-level-dur\": reduced ? \"0ms\" : \"280ms\" };\r\n  if (levels.kind === \"steps\") {\r\n    const n = levels.nodes.length;\r\n    levels.nodes.forEach((_, k) => {\r\n      vars[`--mi-level-${k}`] = String(v > k / n + 1e-6 ? 1 : LEVEL_DIM);\r\n    });\r\n  } else if (levels.kind === \"fill\") {\r\n    vars[\"--mi-fill\"] = String(v);\r\n  } else {\r\n    vars[\"--mi-turn\"] = `${levels.from + (levels.to - levels.from) * v - levels.drawn}deg`;\r\n  }\r\n  return vars;\r\n}\r\n\r\n/** Wraps a level node so CSS variables on the svg can light, fill or turn it. */\r\nfunction wrapLevel(levels: IconLevels | undefined, i: number, node: ReactNode): ReactNode {\r\n  if (!levels) return node;\r\n  if (levels.kind === \"steps\") {\r\n    const k = levels.nodes.indexOf(i);\r\n    if (k < 0) return node;\r\n    return createElement(\r\n      \"g\",\r\n      { key: `l${i}`, style: { opacity: `var(--mi-level-${k}, 1)`, transition: \"opacity var(--mi-level-dur, 280ms) ease\" } },\r\n      node\r\n    );\r\n  }\r\n  if (levels.node !== i) return node;\r\n  const [ox, oy] = levels.origin;\r\n  const transform = levels.kind === \"fill\" ? \"scaleX(var(--mi-fill, 1))\" : \"rotate(var(--mi-turn, 0deg))\";\r\n  return createElement(\r\n    \"g\",\r\n    {\r\n      key: `l${i}`,\r\n      style: {\r\n        transform,\r\n        transformOrigin: `${ox}px ${oy}px`,\r\n        transformBox: \"view-box\",\r\n        transition: `transform calc(var(--mi-level-dur, 280ms) * 1.5) ${LEVEL_EASE}`,\r\n      },\r\n    },\r\n    node\r\n  );\r\n}\r\n\r\nfunction renderTree(\r\n  nodes: readonly IconNode[],\r\n  spec: IconMotion,\r\n  speed: number,\r\n  levels?: IconLevels\r\n): ReactNode[] {\r\n  const all = nodes.map((_, i) => i);\r\n  const covers = (part: IconPart, i: number) => part.nodes === \"all\" || part.nodes.includes(i);\r\n  const groupParts = spec.parts.filter((p) => !isShapePart(p));\r\n  const shapeParts = spec.parts.filter(isShapePart);\r\n\r\n  const renderNode = (i: number): ReactNode => {\r\n    const [tag, baseAttrs] = nodes[i];\r\n    // A filling node is drawn at full size and scaled down to the value.\r\n    const attrs = levels?.kind === \"fill\" && levels.node === i ? { ...baseAttrs, width: levels.max } : baseAttrs;\r\n    const part = shapeParts.find((p) => covers(p, i));\r\n    if (!part) return wrapLevel(levels, i, createElement(tag, { key: `n${i}`, ...attrs }));\r\n    const order = part.nodes === \"all\" ? i : part.nodes.indexOf(i);\r\n    return wrapLevel(\r\n      levels,\r\n      i,\r\n      createElement(M[tag], {\r\n        key: `n${i}`,\r\n        ...attrs,\r\n        style: originStyle(part),\r\n        variants: buildVariants(part, spec.mode, speed, [tag, attrs], order),\r\n      })\r\n    );\r\n  };\r\n\r\n  const build = (indices: number[], parts: IconPart[]): ReactNode[] => {\r\n    const out: ReactNode[] = [];\r\n    const used = new Set<number>();\r\n    for (const i of indices) {\r\n      if (used.has(i)) continue;\r\n      const part = parts.find((p) => covers(p, i));\r\n      if (!part) {\r\n        used.add(i);\r\n        out.push(renderNode(i));\r\n        continue;\r\n      }\r\n      const members = indices.filter((j) => covers(part, j));\r\n      members.forEach((j) => used.add(j));\r\n      const single = members.length === 1 ? nodes[members[0]] : undefined;\r\n      out.push(\r\n        createElement(\r\n          M.g,\r\n          {\r\n            key: `g${spec.parts.indexOf(part)}-${i}`,\r\n            style: originStyle(part),\r\n            variants: buildVariants(part, spec.mode, speed, single, 0),\r\n          },\r\n          build(\r\n            members,\r\n            parts.filter((p) => p !== part)\r\n          )\r\n        )\r\n      );\r\n    }\r\n    return out;\r\n  };\r\n\r\n  return build(all, groupParts);\r\n}\r\n\r\n/**\r\n * Builds a moticon icon component from its SVG nodes and its motion.\r\n */\r\nexport function createIcon(\r\n  displayName: string,\r\n  nodes: readonly IconNode[],\r\n  spec: IconMotion,\r\n  levels?: IconLevels\r\n): MoticonIcon {\r\n  const Icon = forwardRef<MoticonHandle, MoticonIconProps>(function MoticonIcon(\r\n    {\r\n      size = 24,\r\n      color = \"currentColor\",\r\n      strokeWidth = 2,\r\n      trigger = spec.toggle ? \"none\" : \"auto\",\r\n      animate: animateProp,\r\n      force,\r\n      loop = false,\r\n      speed = 1,\r\n      value,\r\n      playOnView = false,\r\n      style,\r\n      children,\r\n      ...rest\r\n    },\r\n    ref\r\n  ) {\r\n    // `force` is the name the 0.2 previews used for `animate`; both work.\r\n    const animate = animateProp ?? force;\r\n    const svgRef = useRef<SVGSVGElement>(null);\r\n    const controls = useAnimationControls();\r\n    const reduced = useReducedMotion();\r\n    const rate = speed > 0 ? speed : 1;\r\n\r\n    const sources = useRef(new Set<string>());\r\n    const running = useRef(false);\r\n    const alive = useRef(true);\r\n    const settings = useRef({ loop, reduced, rate });\r\n    settings.current = { loop, reduced, rate };\r\n\r\n    useEffect(() => {\r\n      alive.current = true;\r\n      return () => {\r\n        alive.current = false;\r\n      };\r\n    }, []);\r\n\r\n    const active = () => sources.current.size > 0;\r\n\r\n    const runOnce = useCallback(async () => {\r\n      if (running.current) return;\r\n      running.current = true;\r\n      try {\r\n        for (;;) {\r\n          await controls.start(\"play\");\r\n          if (!alive.current) return;\r\n          // Looping: every keyframe list starts from its first value again, so\r\n          // the next round begins on the very next frame with no pause at rest.\r\n          if (settings.current.loop && active()) continue;\r\n          // Reset a frame later: a busy page can still flush the last frame\r\n          // after the promise resolves, which would undo an immediate reset.\r\n          await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));\r\n          if (!alive.current) return;\r\n          controls.set(\"rest\");\r\n          break;\r\n        }\r\n      } catch {\r\n        // The icon unmounted (or remounted) mid-play; there is nothing left to reset.\r\n      } finally {\r\n        running.current = false;\r\n      }\r\n    }, [controls]);\r\n\r\n    const runHold = useCallback(async () => {\r\n      if (!settings.current.loop) {\r\n        controls.start(\"play\");\r\n        return;\r\n      }\r\n      if (running.current) return;\r\n      running.current = true;\r\n      try {\r\n        while (active() && alive.current) {\r\n          await controls.start(\"play\");\r\n          if (!active() || !alive.current) break;\r\n          await controls.start(\"rest\");\r\n        }\r\n      } catch {\r\n        // The icon unmounted mid-loop.\r\n      } finally {\r\n        running.current = false;\r\n        if (alive.current && !active()) {\r\n          try {\r\n            controls.start(\"rest\");\r\n          } catch {\r\n            // Not mounted any more.\r\n          }\r\n        }\r\n      }\r\n    }, [controls]);\r\n\r\n    const activate = useCallback(\r\n      (source: string) => {\r\n        const wasActive = active();\r\n        sources.current.add(source);\r\n        if (settings.current.reduced) return;\r\n        if (spec.mode === \"once\") runOnce();\r\n        else if (!wasActive) runHold();\r\n      },\r\n      [runOnce, runHold]\r\n    );\r\n\r\n    const deactivate = useCallback(\r\n      (source: string) => {\r\n        if (!sources.current.delete(source)) return;\r\n        if (spec.mode === \"hold\" && !active() && !running.current) controls.start(\"rest\");\r\n      },\r\n      [controls]\r\n    );\r\n\r\n    const tap = useCallback(() => {\r\n      if (spec.mode === \"once\") {\r\n        activate(\"tap\");\r\n        deactivate(\"tap\");\r\n        return;\r\n      }\r\n      activate(\"tap\");\r\n      window.setTimeout(() => deactivate(\"tap\"), (TAP_HOLD_SECONDS * 1000) / settings.current.rate);\r\n    }, [activate, deactivate]);\r\n\r\n    useImperativeHandle(\r\n      ref,\r\n      () => ({\r\n        start: () => activate(\"ref\"),\r\n        stop: () => deactivate(\"ref\"),\r\n        get element() {\r\n          return svgRef.current;\r\n        },\r\n      }),\r\n      [activate, deactivate]\r\n    );\r\n\r\n    useEffect(() => {\r\n      if (animate) activate(\"prop\");\r\n      else deactivate(\"prop\");\r\n    }, [animate, activate, deactivate]);\r\n\r\n    useEffect(() => {\r\n      const svg = svgRef.current;\r\n      const liveSources = sources.current;\r\n      if (!svg || trigger === \"none\") return;\r\n      const host =\r\n        trigger === \"auto\"\r\n          ? (svg.parentElement?.closest(TRIGGER_SELECTOR) as HTMLElement | null)\r\n          : null;\r\n      const outer: Element = host ?? svg;\r\n      const cleanups: (() => void)[] = [];\r\n      const on = <K extends keyof HTMLElementEventMap>(\r\n        el: Element,\r\n        type: K,\r\n        fn: (e: HTMLElementEventMap[K]) => void\r\n      ) => {\r\n        el.addEventListener(type, fn as EventListener);\r\n        cleanups.push(() => el.removeEventListener(type, fn as EventListener));\r\n      };\r\n\r\n      for (const el of host ? [host, svg] : [svg]) {\r\n        const source = el === svg ? \"pointer-icon\" : \"pointer-host\";\r\n        on(el, \"pointerenter\", (e) => {\r\n          if (e.pointerType !== \"touch\") activate(source);\r\n        });\r\n        on(el, \"pointerleave\", (e) => {\r\n          if (e.pointerType !== \"touch\") deactivate(source);\r\n        });\r\n      }\r\n      on(outer, \"pointerdown\", (e) => {\r\n        if (e.pointerType === \"mouse\") {\r\n          if (spec.mode === \"once\" && !running.current) tap();\r\n          return;\r\n        }\r\n        tap();\r\n      });\r\n      if (host) {\r\n        on(host, \"focusin\", (e) => {\r\n          let visible = true;\r\n          try {\r\n            visible = host.matches(\":focus-visible\") || (e.target as Element).matches(\":focus-visible\");\r\n          } catch {\r\n            visible = true;\r\n          }\r\n          if (visible) activate(\"focus\");\r\n        });\r\n        on(host, \"focusout\", (e) => {\r\n          if (!host.contains(e.relatedTarget as Node | null)) deactivate(\"focus\");\r\n        });\r\n      }\r\n      return () => {\r\n        cleanups.forEach((fn) => fn());\r\n        [\"pointer-icon\", \"pointer-host\", \"focus\"].forEach((s) => liveSources.delete(s));\r\n      };\r\n    }, [trigger, activate, deactivate, tap]);\r\n\r\n    useEffect(() => {\r\n      const svg = svgRef.current;\r\n      if (!svg || !playOnView || typeof IntersectionObserver === \"undefined\") return;\r\n      let played = false;\r\n      const observer = new IntersectionObserver(\r\n        ([entry]) => {\r\n          if (!entry?.isIntersecting || (played && playOnView !== \"always\")) return;\r\n          played = true;\r\n          activate(\"view\");\r\n          if (spec.mode === \"once\") deactivate(\"view\");\r\n          else window.setTimeout(() => deactivate(\"view\"), 1100 / settings.current.rate);\r\n          if (playOnView !== \"always\") observer.disconnect();\r\n        },\r\n        { threshold: 0.6 }\r\n      );\r\n      observer.observe(svg);\r\n      return () => observer.disconnect();\r\n    }, [playOnView, activate, deactivate]);\r\n\r\n    const hasLevels = Boolean(levels) && value !== undefined;\r\n    const tree = useMemo(() => renderTree(nodes, spec, rate, hasLevels ? levels : undefined), [rate, hasLevels]);\r\n    const vars = hasLevels && levels ? levelVars(levels, value as number, Boolean(reduced)) : null;\r\n\r\n    const labelled =\r\n      rest[\"aria-label\"] !== undefined ||\r\n      rest[\"aria-labelledby\"] !== undefined ||\r\n      rest.role !== undefined;\r\n\r\n    return (\r\n      <svg\r\n        ref={svgRef}\r\n        xmlns=\"http://www.w3.org/2000/svg\"\r\n        width={size}\r\n        height={size}\r\n        viewBox=\"0 0 24 24\"\r\n        fill=\"none\"\r\n        stroke={color}\r\n        strokeWidth={strokeWidth}\r\n        strokeLinecap=\"round\"\r\n        strokeLinejoin=\"round\"\r\n        aria-hidden={labelled ? undefined : true}\r\n        style={{ overflow: \"visible\", ...vars, ...style }}\r\n        {...rest}\r\n      >\r\n        {children}\r\n        <motion.g initial=\"rest\" animate={controls}>\r\n          {tree}\r\n        </motion.g>\r\n      </svg>\r\n    );\r\n  });\r\n  Icon.displayName = displayName;\r\n  return Object.assign(Icon, { nodes, motion: spec, levels });\r\n}\r\n\r\n/** An icon component, with its shapes and motion readable for docs and tooling. */\r\nexport type MoticonIcon = ForwardRefExoticComponent<MoticonIconProps & RefAttributes<MoticonHandle>> & {\r\n  readonly nodes: readonly IconNode[];\r\n  readonly motion: IconMotion;\r\n  /** Present on icons that can show a `value`. */\r\n  readonly levels?: IconLevels;\r\n};\n"
   },
   "icons": [
     {
@@ -151,6 +151,62 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Anchor = /* @__PURE__ */ createIcon(\r\n  \"Anchor\",\r\n  [\r\n    [\"path\", { d: \"M12 6v16\" }],\r\n    [\"path\", { d: \"m19 13 2-1a9 9 0 0 1-18 0l2 1\" }],\r\n    [\"path\", { d: \"M9 11h6\" }],\r\n    [\"circle\", { cx: \"12\", cy: \"4\", r: \"2\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: \"all\",\r\n        origin: [12, 4],\r\n        to: { rotate: [0, -2.4, 11.2, -6.8, 3.6, -1.2, 0] },\r\n        duration: 0.95,\r\n        times: [0, 0.12, 0.32, 0.55, 0.74, 0.88, 1],\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "Angry",
+      "slug": "angry",
+      "trigger": "hover",
+      "mechanic": "fume",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "angry",
+        "mad",
+        "emoji",
+        "annoyed",
+        "reaction",
+        "face"
+      ],
+      "aliases": [
+        "EmojiAngry"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const Angry = /* @__PURE__ */ createIcon(\n  \"Angry\",\n  [\n    [\"path\", { d: \"M15 11V9.416\" }],\n    [\"path\", { d: \"M17 9a5 5 0 00-3 1\" }],\n    [\"path\", { d: \"M7 9a5 5 0 013 1\" }],\n    [\"path\", { d: \"M9 11V9.416\" }],\n    [\"path\", { d: \"M9 16a5 5 0 016.001 0\" }],\n    [\"circle\", { cx: \"12\", cy: \"12\", r: \"10\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      { nodes: \"all\", to: { x: [0, -1, 1, -1, 1, -0.6, 0.6, 0] }, duration: 0.6 },\n      { nodes: [1, 2], to: { y: [0, 1, 1, 0] }, duration: 0.6, times: [0, 0.2, 0.8, 1] },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "Annoyed",
+      "slug": "annoyed",
+      "trigger": "hover",
+      "mechanic": "eye roll",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "annoyed",
+        "eye roll",
+        "emoji",
+        "bored",
+        "reaction",
+        "face"
+      ],
+      "aliases": [
+        "EyeRoll"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const Annoyed = /* @__PURE__ */ createIcon(\n  \"Annoyed\",\n  [\n    [\"path\", { d: \"M14 10h2\" }],\n    [\"path\", { d: \"M8 10h2\" }],\n    [\"path\", { d: \"M8 16h8\" }],\n    [\"circle\", { cx: \"12\", cy: \"12\", r: \"10\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: [0, 1],\n        to: { y: [0, -1.6, -1.6, 0], x: [0, 0.8, -0.8, 0] },\n        duration: 0.9,\n        times: [0, 0.3, 0.7, 1],\n      },\n      {\n        nodes: [2],\n        origin: [12, 16],\n        to: { scaleX: [1, 0.8, 0.8, 1] },\n        duration: 0.9,\n        times: [0, 0.3, 0.7, 1],\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "Antenna",
       "slug": "antenna",
       "trigger": "hover",
@@ -292,6 +348,63 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Atom = /* @__PURE__ */ createIcon(\r\n  \"Atom\",\r\n  [\r\n    [\"circle\", { cx: \"12\", cy: \"12\", r: \"1\" }],\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z\",\r\n      },\r\n    ],\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z\",\r\n      },\r\n    ],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [1, 2],\r\n        origin: [12, 12],\r\n        to: { rotate: [0, -14.4, 190.8, 176.4, 180] },\r\n        duration: 1.1,\r\n        times: [0, 0.18, 0.7, 0.86, 1],\r\n      },\r\n      {\r\n        nodes: [0],\r\n        origin: [12, 12],\r\n        to: { scale: [1, 0.685, 1.9, 0.775, 1.09, 1] },\r\n        duration: 0.6,\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "AudioLines",
+      "slug": "audio-lines",
+      "trigger": "hover",
+      "mechanic": "pulse",
+      "category": "Loaders",
+      "categories": [
+        "Loaders"
+      ],
+      "tags": [
+        "audio",
+        "equalizer",
+        "sound",
+        "music",
+        "voice",
+        "playing",
+        "waveform"
+      ],
+      "aliases": [
+        "Equalizer"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const AudioLines = /* @__PURE__ */ createIcon(\n  \"AudioLines\",\n  [\n    [\"path\", { d: \"M2 10v3\" }],\n    [\"path\", { d: \"M6 6v11\" }],\n    [\"path\", { d: \"M10 3v18\" }],\n    [\"path\", { d: \"M14 8v7\" }],\n    [\"path\", { d: \"M18 5v13\" }],\n    [\"path\", { d: \"M22 10v3\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      { nodes: [0], origin: [2, 11.5], to: { scaleY: [1, 2.2, 0.7, 1.6, 1] }, duration: 0.9 },\n      { nodes: [1], origin: [6, 11.5], to: { scaleY: [1, 0.45, 1.15, 0.7, 1] }, duration: 0.9 },\n      { nodes: [2], origin: [10, 12], to: { scaleY: [1, 0.6, 1.05, 0.5, 1] }, duration: 0.9 },\n      { nodes: [3], origin: [14, 11.5], to: { scaleY: [1, 1.8, 0.6, 1.4, 1] }, duration: 0.9 },\n      {\n        nodes: [4],\n        origin: [18, 11.5],\n        to: { scaleY: [1, 0.55, 1.2, 0.75, 1] },\n        duration: 0.9,\n      },\n      { nodes: [5], origin: [22, 11.5], to: { scaleY: [1, 2.4, 0.8, 1.8, 1] }, duration: 0.9 },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "AudioWaveform",
+      "slug": "audio-waveform",
+      "trigger": "hover",
+      "mechanic": "pulse",
+      "category": "Loaders",
+      "categories": [
+        "Loaders"
+      ],
+      "tags": [
+        "audio",
+        "waveform",
+        "voice",
+        "recording",
+        "sound",
+        "listening"
+      ],
+      "aliases": [
+        "Waveform"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const AudioWaveform = /* @__PURE__ */ createIcon(\n  \"AudioWaveform\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2\",\n      },\n    ],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: \"all\",\n        origin: [12, 12],\n        to: { scaleY: [1, 0.55, 1.12, 0.75, 1] },\n        duration: 0.9,\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "Award",
@@ -688,6 +801,34 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Bell = /* @__PURE__ */ createIcon(\r\n  \"Bell\",\r\n  [\r\n    [\"path\", { d: \"M10.268 21a2 2 0 0 0 3.464 0\" }],\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\",\r\n      },\r\n    ],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [1],\r\n        origin: [12, 2.5],\r\n        to: { rotate: [0, -3.6, 16.8, -10.2, 5.4, -1.8, 0] },\r\n        duration: 0.95,\r\n        times: [0, 0.12, 0.32, 0.55, 0.74, 0.88, 1],\r\n      },\r\n      { nodes: [0], to: { x: [0, -1.92, 1.92, -0.96, 0] }, duration: 0.9, delay: 0.05 },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "BellDot",
+      "slug": "bell-dot",
+      "trigger": "hover",
+      "mechanic": "ping",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "bell",
+        "notification",
+        "badge",
+        "unread",
+        "alert",
+        "new"
+      ],
+      "aliases": [
+        "NotificationBadge"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const BellDot = /* @__PURE__ */ createIcon(\n  \"BellDot\",\n  [\n    [\"path\", { d: \"M10.268 21a2 2 0 0 0 3.464 0\" }],\n    [\n      \"path\",\n      {\n        d: \"M11.68 2.009A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673c-.824-.85-1.678-1.731-2.21-3.348\",\n      },\n    ],\n    [\"circle\", { cx: \"18\", cy: \"5\", r: \"3\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: [0, 1],\n        origin: [12, 3],\n        to: { rotate: [0, -4, 12, -8, 4, 0] },\n        duration: 0.8,\n        times: [0, 0.12, 0.35, 0.6, 0.8, 1],\n      },\n      { nodes: [0], to: { x: [0, -1.4, 1.4, -0.7, 0] }, duration: 0.7, delay: 0.05 },\n      {\n        nodes: [2],\n        origin: [18, 5],\n        to: { scale: [1, 0, 1.45, 0.85, 1.1, 1] },\n        duration: 0.55,\n        delay: 0.12,\n        times: [0, 0.15, 0.45, 0.65, 0.85, 1],\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "BellOff",
       "slug": "bell-off",
       "trigger": "hover",
@@ -759,6 +900,37 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const BellRing = /* @__PURE__ */ createIcon(\r\n  \"BellRing\",\r\n  [\r\n    [\"path\", { d: \"M10.268 21a2 2 0 0 0 3.464 0\" }],\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\",\r\n      },\r\n    ],\r\n    [\"path\", { d: \"M22 8c0-2.3-.8-4.3-2-6\" }],\r\n    [\"path\", { d: \"M4 2C2.8 3.7 2 5.7 2 8\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [0, 1],\r\n        origin: [12, 2.5],\r\n        to: { rotate: [0, -3.6, 16.8, -10.2, 5.4, -1.8, 0] },\r\n        duration: 0.95,\r\n        times: [0, 0.12, 0.32, 0.55, 0.74, 0.88, 1],\r\n      },\r\n      { nodes: [2], to: { x: [0, 1, 0], opacity: [1, 0.3, 1] }, duration: 0.6 },\r\n      { nodes: [3], to: { x: [0, -1, 0], opacity: [1, 0.3, 1] }, duration: 0.6 },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "BellToggle",
+      "slug": "bell-toggle",
+      "trigger": "state",
+      "mechanic": "silence",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "bell",
+        "notifications",
+        "mute",
+        "silence",
+        "alerts"
+      ],
+      "aliases": [
+        "NotificationsToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "on",
+          "muted"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const BellToggle = /* @__PURE__ */ createIcon(\n  \"BellToggle\",\n  [\n    [\"path\", { d: \"M10.268 21a2 2 0 0 0 3.464 0\" }],\n    [\n      \"path\",\n      {\n        d: \"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\",\n      },\n    ],\n    [\"path\", { d: \"m2 2 20 20\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [0, 1], origin: [12, 3], to: { rotate: -10 } },\n      {\n        nodes: [2],\n        from: { pathLength: 0, opacity: 0 },\n        to: { pathLength: 1, opacity: 1 },\n        delay: 0.04,\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "Bike",
@@ -958,6 +1130,66 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Bookmark = /* @__PURE__ */ createIcon(\r\n  \"Bookmark\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\",\r\n      },\r\n    ],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [{ nodes: \"all\", origin: [12, 3], to: { scaleY: [1, 1.18, 0.946, 1] }, duration: 0.7 }],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "BookmarkToggle",
+      "slug": "bookmark-toggle",
+      "trigger": "state",
+      "mechanic": "fill",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "bookmark",
+        "save",
+        "saved",
+        "read later",
+        "filled"
+      ],
+      "aliases": [
+        "SaveToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "off",
+          "on"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const BookmarkToggle = /* @__PURE__ */ createIcon(\n  \"BookmarkToggle\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\",\n      },\n    ],\n    [\n      \"path\",\n      {\n        d: \"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\",\n        fill: \"currentColor\",\n      },\n    ],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      {\n        nodes: [0],\n        origin: [12, 12],\n        to: { scale: [1, 0.86, 1.08, 1] },\n        duration: 0.42,\n        times: [0, 0.3, 0.7, 1],\n      },\n      {\n        nodes: [1],\n        origin: [12, 12],\n        from: { scale: 0, opacity: 0 },\n        to: { scale: 1, opacity: 1 },\n      },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "Bot",
+      "slug": "bot",
+      "trigger": "hover",
+      "mechanic": "beep",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "bot",
+        "robot",
+        "ai",
+        "assistant",
+        "chatbot",
+        "automation"
+      ],
+      "aliases": [
+        "Robot",
+        "Assistant"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const Bot = /* @__PURE__ */ createIcon(\n  \"Bot\",\n  [\n    [\"path\", { d: \"M12 8V4H8\" }],\n    [\"rect\", { width: \"16\", height: \"12\", x: \"4\", y: \"8\", rx: \"2\" }],\n    [\"path\", { d: \"M2 14h2\" }],\n    [\"path\", { d: \"M20 14h2\" }],\n    [\"path\", { d: \"M15 13v2\" }],\n    [\"path\", { d: \"M9 13v2\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      { nodes: \"all\", origin: [12, 20], to: { rotate: [0, -4, 3, -1, 0] }, duration: 0.8 },\n      {\n        nodes: [0],\n        origin: [12, 8],\n        to: { rotate: [0, -18, 12, -6, 0] },\n        duration: 0.7,\n        delay: 0.05,\n      },\n      {\n        nodes: [4, 5],\n        origin: [12, 14],\n        to: { scaleY: [1, 1, 0.1, 1, 1] },\n        duration: 0.5,\n        delay: 0.25,\n        times: [0, 0.4, 0.5, 0.6, 1],\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "Box",
@@ -1270,6 +1502,37 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Camera = /* @__PURE__ */ createIcon(\r\n  \"Camera\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\",\r\n      },\r\n    ],\r\n    [\"circle\", { cx: \"12\", cy: \"13\", r: \"3\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: \"all\",\r\n        origin: [12, 12],\r\n        to: { scale: [1, 1.012, 0.946, 1.015, 0.995, 1] },\r\n        duration: 0.45,\r\n      },\r\n      {\r\n        nodes: [1],\r\n        origin: [12, 13],\r\n        to: { scale: [1, 1.11, 0.5, 1.14, 0.95, 1] },\r\n        duration: 0.45,\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "CameraToggle",
+      "slug": "camera-toggle",
+      "trigger": "state",
+      "mechanic": "shutter",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "camera",
+        "photo",
+        "privacy",
+        "turn off",
+        "lens"
+      ],
+      "aliases": [
+        "PhotoToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "on",
+          "off"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const CameraToggle = /* @__PURE__ */ createIcon(\n  \"CameraToggle\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\",\n      },\n    ],\n    [\"circle\", { cx: \"12\", cy: \"13\", r: \"3\" }],\n    [\"path\", { d: \"m2 2 20 20\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [1], origin: [12, 13], to: { scale: 0.4 } },\n      {\n        nodes: [2],\n        from: { pathLength: 0, opacity: 0 },\n        to: { pathLength: 1, opacity: 1 },\n        delay: 0.04,\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "Candle",
       "slug": "candle",
       "trigger": "hover",
@@ -1370,6 +1633,34 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Check = /* @__PURE__ */ createIcon(\r\n  \"Check\",\r\n  [[\"path\", { d: \"M20 6 9 17l-5-5\" }]],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [0],\r\n        to: { pathLength: [0, 1], opacity: [0, 1] },\r\n        duration: 0.5,\r\n        ease: [0.65, 0, 0.35, 1],\r\n        values: { opacity: { duration: 0.1, ease: \"linear\" } },\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "CheckCheck",
+      "slug": "check-check",
+      "trigger": "hover",
+      "mechanic": "tick",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "read",
+        "seen",
+        "delivered",
+        "double check",
+        "message",
+        "done"
+      ],
+      "aliases": [
+        "ReadReceipt"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const CheckCheck = /* @__PURE__ */ createIcon(\n  \"CheckCheck\",\n  [[\"path\", { d: \"M18 6 7 17l-5-5\" }], [\"path\", { d: \"m22 10-7.5 7.5L13 16\" }]],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: [0],\n        to: { pathLength: [0, 1], opacity: [0, 1] },\n        duration: 0.4,\n        ease: [0.65, 0, 0.35, 1],\n        values: { opacity: { duration: 0.1, ease: \"linear\" } },\n      },\n      {\n        nodes: [1],\n        to: { pathLength: [0, 1], opacity: [0, 1] },\n        duration: 0.35,\n        delay: 0.18,\n        ease: [0.65, 0, 0.35, 1],\n        values: { opacity: { duration: 0.1, ease: \"linear\" } },\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "CheckCircle",
       "slug": "check-circle",
       "trigger": "hover",
@@ -1392,6 +1683,38 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const CheckCircle = /* @__PURE__ */ createIcon(\r\n  \"CheckCircle\",\r\n  [[\"path\", { d: \"M21.801 10A10 10 0 1 1 17 3.335\" }], [\"path\", { d: \"m9 11 3 3L22 4\" }]],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [0],\r\n        to: { pathLength: [0, 1], opacity: [0, 1] },\r\n        duration: 0.6,\r\n        ease: [0.65, 0, 0.35, 1],\r\n        values: { opacity: { duration: 0.1, ease: \"linear\" } },\r\n      },\r\n      {\r\n        nodes: [1],\r\n        to: { pathLength: [0, 1], opacity: [0, 1] },\r\n        duration: 0.4,\r\n        ease: [0.65, 0, 0.35, 1],\r\n        delay: 0.3,\r\n        values: { opacity: { duration: 0.1, ease: \"linear\" } },\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "CheckboxToggle",
+      "slug": "checkbox-toggle",
+      "trigger": "state",
+      "mechanic": "tick",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "checkbox",
+        "check",
+        "square",
+        "done",
+        "task",
+        "select"
+      ],
+      "aliases": [
+        "SquareCheckToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "unchecked",
+          "checked"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const CheckboxToggle = /* @__PURE__ */ createIcon(\n  \"CheckboxToggle\",\n  [\n    [\"rect\", { width: \"18\", height: \"18\", x: \"3\", y: \"3\", rx: \"2\" }],\n    [\"path\", { d: \"m9 12 2 2 4-4\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      {\n        nodes: [0],\n        origin: [12, 12],\n        to: { scale: [1, 0.88, 1.04, 1] },\n        duration: 0.4,\n        times: [0, 0.3, 0.7, 1],\n      },\n      {\n        nodes: [1],\n        from: { pathLength: 0, opacity: 0 },\n        to: { pathLength: 1, opacity: 1 },\n        delay: 0.08,\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "ChefHat",
@@ -1466,6 +1789,38 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const ChevronDown = /* @__PURE__ */ createIcon(\r\n  \"ChevronDown\",\r\n  [[\"path\", { d: \"m6 9 6 6 6-6\" }]],\r\n  { mode: \"hold\", parts: [{ nodes: \"all\", to: { y: 3.2 } }] }\r\n);\r\n"
     },
     {
+      "name": "ChevronToggle",
+      "slug": "chevron-toggle",
+      "trigger": "state",
+      "mechanic": "flip",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "chevron",
+        "expand",
+        "collapse",
+        "accordion",
+        "dropdown"
+      ],
+      "aliases": [
+        "AccordionToggle",
+        "ExpandToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "collapsed",
+          "expanded"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const ChevronToggle = /* @__PURE__ */ createIcon(\n  \"ChevronToggle\",\n  [[\"path\", { d: \"m6 9 6 6 6-6\" }]],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [{ nodes: \"all\", origin: [12, 12], to: { rotate: 180 } }],\n  }\n);\n"
+    },
+    {
       "name": "ChevronUp",
       "slug": "chevron-up",
       "trigger": "hover",
@@ -1488,6 +1843,94 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const ChevronUp = /* @__PURE__ */ createIcon(\r\n  \"ChevronUp\",\r\n  [[\"path\", { d: \"m18 15-6-6-6 6\" }]],\r\n  { mode: \"hold\", parts: [{ nodes: \"all\", to: { y: -3.2 } }] }\r\n);\r\n"
+    },
+    {
+      "name": "CircleCheckToggle",
+      "slug": "circle-check-toggle",
+      "trigger": "state",
+      "mechanic": "tick",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "circle",
+        "check",
+        "done",
+        "complete",
+        "task",
+        "radio"
+      ],
+      "aliases": [
+        "TaskToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "unchecked",
+          "checked"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const CircleCheckToggle = /* @__PURE__ */ createIcon(\n  \"CircleCheckToggle\",\n  [[\"circle\", { cx: \"12\", cy: \"12\", r: \"10\" }], [\"path\", { d: \"m9 12 2 2 4-4\" }]],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      {\n        nodes: [0],\n        origin: [12, 12],\n        to: { scale: [1, 0.88, 1.04, 1] },\n        duration: 0.4,\n        times: [0, 0.3, 0.7, 1],\n      },\n      {\n        nodes: [1],\n        from: { pathLength: 0, opacity: 0 },\n        to: { pathLength: 1, opacity: 1 },\n        delay: 0.08,\n      },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "CircleDashed",
+      "slug": "circle-dashed",
+      "trigger": "hover",
+      "mechanic": "spin",
+      "category": "Loaders",
+      "categories": [
+        "Loaders"
+      ],
+      "tags": [
+        "loader",
+        "loading",
+        "dashed",
+        "pending",
+        "circle"
+      ],
+      "aliases": [
+        "LoaderDashed"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const CircleDashed = /* @__PURE__ */ createIcon(\n  \"CircleDashed\",\n  [\n    [\"path\", { d: \"M10.1 2.182a10 10 0 0 1 3.8 0\" }],\n    [\"path\", { d: \"M13.9 21.818a10 10 0 0 1-3.8 0\" }],\n    [\"path\", { d: \"M17.609 3.721a10 10 0 0 1 2.69 2.7\" }],\n    [\"path\", { d: \"M2.182 13.9a10 10 0 0 1 0-3.8\" }],\n    [\"path\", { d: \"M20.279 17.609a10 10 0 0 1-2.7 2.69\" }],\n    [\"path\", { d: \"M21.818 10.1a10 10 0 0 1 0 3.8\" }],\n    [\"path\", { d: \"M3.721 6.391a10 10 0 0 1 2.7-2.69\" }],\n    [\"path\", { d: \"M6.391 20.279a10 10 0 0 1-2.69-2.7\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: \"all\",\n        origin: [12, 12],\n        to: { rotate: [0, 45] },\n        duration: 0.5,\n        ease: [0.65, 0, 0.35, 1],\n      },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "CircleDot",
+      "slug": "circle-dot",
+      "trigger": "hover",
+      "mechanic": "pulse",
+      "category": "Loaders",
+      "categories": [
+        "Loaders"
+      ],
+      "tags": [
+        "live",
+        "record",
+        "recording",
+        "dot",
+        "on air",
+        "status"
+      ],
+      "aliases": [
+        "Live",
+        "Record"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const CircleDot = /* @__PURE__ */ createIcon(\n  \"CircleDot\",\n  [[\"circle\", { cx: \"12\", cy: \"12\", r: \"10\" }], [\"circle\", { cx: \"12\", cy: \"12\", r: \"1\" }]],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: [1],\n        origin: [12, 12],\n        to: { scale: [1, 2.2, 0.85, 1.3, 1] },\n        duration: 0.9,\n        times: [0, 0.3, 0.55, 0.8, 1],\n      },\n      {\n        nodes: [0],\n        origin: [12, 12],\n        to: { scale: [1, 0.94, 1.03, 1] },\n        duration: 0.8,\n        delay: 0.08,\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "Citrus",
@@ -1658,6 +2101,33 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Cloud = /* @__PURE__ */ createIcon(\r\n  \"Cloud\",\r\n  [[\"path\", { d: \"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z\" }]],\r\n  {\r\n    mode: \"once\",\r\n    parts: [{ nodes: \"all\", to: { x: [0, -0.528, 2.4, -0.672, 0.24, 0] }, duration: 1.2 }],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "CloudDownload",
+      "slug": "cloud-download",
+      "trigger": "hover",
+      "mechanic": "drop",
+      "category": "Loaders",
+      "categories": [
+        "Loaders"
+      ],
+      "tags": [
+        "cloud",
+        "download",
+        "sync",
+        "restore",
+        "downloading"
+      ],
+      "aliases": [
+        "DownloadCloud"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const CloudDownload = /* @__PURE__ */ createIcon(\n  \"CloudDownload\",\n  [\n    [\"path\", { d: \"M12 13v8l-4-4\" }],\n    [\"path\", { d: \"m12 21 4-4\" }],\n    [\"path\", { d: \"M4.393 15.269A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.436 8.284\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: [0, 1],\n        to: { y: [0, 3.5, 3.5, -2.5, 0], opacity: [1, 0, 0, 0, 1] },\n        duration: 1,\n        times: [0, 0.4, 0.45, 0.5, 1],\n      },\n      { nodes: [2], origin: [12, 12], to: { scale: [1, 1.04, 1] }, duration: 0.5 },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "CloudDrizzle",
       "slug": "cloud-drizzle",
       "trigger": "hover",
@@ -1776,6 +2246,64 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const CloudSnow = /* @__PURE__ */ createIcon(\r\n  \"CloudSnow\",\r\n  [\r\n    [\"path\", { d: \"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\" }],\r\n    [\"path\", { d: \"M8 15h.01\" }],\r\n    [\"path\", { d: \"M8 19h.01\" }],\r\n    [\"path\", { d: \"M12 17h.01\" }],\r\n    [\"path\", { d: \"M12 21h.01\" }],\r\n    [\"path\", { d: \"M16 15h.01\" }],\r\n    [\"path\", { d: \"M16 19h.01\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [1],\r\n        to: { y: [0, 2.8, -1.8, 0], opacity: [1, 0, 0, 1] },\r\n        duration: 1.1,\r\n        times: [0, 0.45, 0.5, 1],\r\n        delay: 0,\r\n      },\r\n      {\r\n        nodes: [3],\r\n        to: { y: [0, 2.8, -1.8, 0], opacity: [1, 0, 0, 1] },\r\n        duration: 1.1,\r\n        times: [0, 0.45, 0.5, 1],\r\n        delay: 0.08,\r\n      },\r\n      {\r\n        nodes: [5],\r\n        to: { y: [0, 2.8, -1.8, 0], opacity: [1, 0, 0, 1] },\r\n        duration: 1.1,\r\n        times: [0, 0.45, 0.5, 1],\r\n        delay: 0.16,\r\n      },\r\n      {\r\n        nodes: [2],\r\n        to: { y: [0, 2.8, -1.8, 0], opacity: [1, 0, 0, 1] },\r\n        duration: 1.1,\r\n        times: [0, 0.45, 0.5, 1],\r\n        delay: 0.24,\r\n      },\r\n      {\r\n        nodes: [4],\r\n        to: { y: [0, 2.8, -1.8, 0], opacity: [1, 0, 0, 1] },\r\n        duration: 1.1,\r\n        times: [0, 0.45, 0.5, 1],\r\n        delay: 0.32,\r\n      },\r\n      {\r\n        nodes: [6],\r\n        to: { y: [0, 2.8, -1.8, 0], opacity: [1, 0, 0, 1] },\r\n        duration: 1.1,\r\n        times: [0, 0.45, 0.5, 1],\r\n        delay: 0.4,\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "CloudToggle",
+      "slug": "cloud-toggle",
+      "trigger": "state",
+      "mechanic": "strike",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "cloud",
+        "sync",
+        "offline",
+        "online",
+        "backup"
+      ],
+      "aliases": [
+        "SyncToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "online",
+          "offline"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const CloudToggle = /* @__PURE__ */ createIcon(\n  \"CloudToggle\",\n  [\n    [\"path\", { d: \"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z\" }],\n    [\"path\", { d: \"m2 2 20 20\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [0], origin: [12, 12], to: { scale: 0.92 } },\n      {\n        nodes: [1],\n        from: { pathLength: 0, opacity: 0 },\n        to: { pathLength: 1, opacity: 1 },\n        delay: 0.04,\n      },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "CloudUpload",
+      "slug": "cloud-upload",
+      "trigger": "hover",
+      "mechanic": "lift",
+      "category": "Loaders",
+      "categories": [
+        "Loaders"
+      ],
+      "tags": [
+        "cloud",
+        "upload",
+        "sync",
+        "backup",
+        "uploading"
+      ],
+      "aliases": [
+        "UploadCloud"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const CloudUpload = /* @__PURE__ */ createIcon(\n  \"CloudUpload\",\n  [\n    [\"path\", { d: \"M12 13v8\" }],\n    [\"path\", { d: \"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\" }],\n    [\"path\", { d: \"m8 17 4-4 4 4\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: [0, 2],\n        to: { y: [0, -3.5, -3.5, 2.5, 0], opacity: [1, 0, 0, 0, 1] },\n        duration: 1,\n        times: [0, 0.4, 0.45, 0.5, 1],\n      },\n      {\n        nodes: [1],\n        origin: [12, 12],\n        to: { scale: [1, 1, 1.04, 1] },\n        duration: 0.7,\n        times: [0, 0.4, 0.6, 1],\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "Cloudy",
@@ -1998,6 +2526,37 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Copy = /* @__PURE__ */ createIcon(\r\n  \"Copy\",\r\n  [\r\n    [\"rect\", { width: \"14\", height: \"14\", x: \"8\", y: \"8\", rx: \"2\", ry: \"2\" }],\r\n    [\"path\", { d: \"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\" }],\r\n  ],\r\n  { mode: \"hold\", parts: [{ nodes: [0], to: { x: -2.4, y: -2.4 } }] }\r\n);\r\n"
     },
     {
+      "name": "CopyToggle",
+      "slug": "copy-toggle",
+      "trigger": "state",
+      "mechanic": "confirm",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "copy",
+        "copied",
+        "clipboard",
+        "check",
+        "done"
+      ],
+      "aliases": [
+        "CopiedToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "idle",
+          "copied"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const CopyToggle = /* @__PURE__ */ createIcon(\n  \"CopyToggle\",\n  [\n    [\"rect\", { width: \"14\", height: \"14\", x: \"8\", y: \"8\", rx: \"2\", ry: \"2\" }],\n    [\"path\", { d: \"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\" }],\n    [\"path\", { d: \"M20 6 9 17l-5-5\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [0, 1], origin: [12, 12], to: { scale: 0.5, opacity: 0 } },\n      {\n        nodes: [2],\n        from: { pathLength: 0, opacity: 0 },\n        to: { pathLength: 1, opacity: 1 },\n        delay: 0.08,\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "CornerDownRight",
       "slug": "corner-down-right",
       "trigger": "hover",
@@ -2164,6 +2723,34 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Crosshair = /* @__PURE__ */ createIcon(\r\n  \"Crosshair\",\r\n  [\r\n    [\"circle\", { cx: \"12\", cy: \"12\", r: \"10\" }],\r\n    [\"line\", { x1: \"22\", y1: \"12\", x2: \"18\", y2: \"12\" }],\r\n    [\"line\", { x1: \"6\", y1: \"12\", x2: \"2\", y2: \"12\" }],\r\n    [\"line\", { x1: \"12\", y1: \"6\", x2: \"12\", y2: \"2\" }],\r\n    [\"line\", { x1: \"12\", y1: \"22\", x2: \"12\", y2: \"18\" }],\r\n  ],\r\n  {\r\n    mode: \"hold\",\r\n    parts: [\r\n      { nodes: [1], to: { x: -2.4 } },\r\n      { nodes: [2], to: { x: 2.4 } },\r\n      { nodes: [3], to: { y: 2.4 } },\r\n      { nodes: [4], to: { y: -2.4 } },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "Crown",
+      "slug": "crown",
+      "trigger": "hover",
+      "mechanic": "crown",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "crown",
+        "winner",
+        "king",
+        "premium",
+        "vip",
+        "best"
+      ],
+      "aliases": [
+        "Winner"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const Crown = /* @__PURE__ */ createIcon(\n  \"Crown\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\",\n      },\n    ],\n    [\"path\", { d: \"M5 21h14\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: [0],\n        origin: [12, 17],\n        to: { y: [0, -3, -3, 0.5, 0], rotate: [0, -5, 4, 0, 0] },\n        duration: 0.8,\n        times: [0, 0.3, 0.5, 0.75, 1],\n      },\n      {\n        nodes: [1],\n        origin: [12, 21],\n        to: { scaleX: [1, 1, 1, 1.12, 1] },\n        duration: 0.8,\n        times: [0, 0.3, 0.5, 0.75, 1],\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "Database",
@@ -2487,6 +3074,64 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const EggFried = /* @__PURE__ */ createIcon(\r\n  \"EggFried\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M3 8c0-3.5 2.5-6 6.5-6 5 0 4.83 3 7.5 5s5 2 5 6c0 4.5-2.5 6.5-7 6.5-2.5 0-2.5 2.5-6 2.5s-7-2-7-5.5c0-3 1.5-3 1.5-5C3.5 10 3 9 3 8Z\",\r\n      },\r\n    ],\r\n    [\"circle\", { cx: \"11.5\", cy: \"12.5\", r: \"3.5\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: \"all\",\r\n        origin: [12, 12],\r\n        to: { rotate: [0, -7.5, 6.5, -4.5, 2.25, -0.75, 0] },\r\n        duration: 0.7,\r\n      },\r\n      {\r\n        nodes: [1],\r\n        origin: [11.5, 12.5],\r\n        to: { scale: [1, 0.924, 1.216, 0.946, 1.022, 1] },\r\n        duration: 0.6,\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "Ellipsis",
+      "slug": "ellipsis",
+      "trigger": "hover",
+      "mechanic": "bounce",
+      "category": "Loaders",
+      "categories": [
+        "Loaders"
+      ],
+      "tags": [
+        "ellipsis",
+        "typing",
+        "dots",
+        "more",
+        "loading",
+        "chat"
+      ],
+      "aliases": [
+        "MoreHorizontal",
+        "Typing"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const Ellipsis = /* @__PURE__ */ createIcon(\n  \"Ellipsis\",\n  [\n    [\"circle\", { cx: \"12\", cy: \"12\", r: \"1\" }],\n    [\"circle\", { cx: \"19\", cy: \"12\", r: \"1\" }],\n    [\"circle\", { cx: \"5\", cy: \"12\", r: \"1\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      { nodes: [2], to: { y: [0, -3, 0.5, 0] }, duration: 0.45, times: [0, 0.4, 0.75, 1] },\n      {\n        nodes: [0],\n        to: { y: [0, -3, 0.5, 0] },\n        duration: 0.45,\n        times: [0, 0.4, 0.75, 1],\n        delay: 0.12,\n      },\n      {\n        nodes: [1],\n        to: { y: [0, -3, 0.5, 0] },\n        duration: 0.45,\n        times: [0, 0.4, 0.75, 1],\n        delay: 0.24,\n      },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "EllipsisVertical",
+      "slug": "ellipsis-vertical",
+      "trigger": "hover",
+      "mechanic": "pulse",
+      "category": "Loaders",
+      "categories": [
+        "Loaders"
+      ],
+      "tags": [
+        "ellipsis",
+        "more",
+        "menu",
+        "kebab",
+        "dots",
+        "options"
+      ],
+      "aliases": [
+        "MoreVertical",
+        "Kebab"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const EllipsisVertical = /* @__PURE__ */ createIcon(\n  \"EllipsisVertical\",\n  [\n    [\"circle\", { cx: \"12\", cy: \"12\", r: \"1\" }],\n    [\"circle\", { cx: \"12\", cy: \"5\", r: \"1\" }],\n    [\"circle\", { cx: \"12\", cy: \"19\", r: \"1\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: [1],\n        origin: [12, 5],\n        to: { scale: [1, 1.6, 0.9, 1] },\n        duration: 0.45,\n        times: [0, 0.4, 0.75, 1],\n      },\n      {\n        nodes: [0],\n        origin: [12, 12],\n        to: { scale: [1, 1.6, 0.9, 1] },\n        duration: 0.45,\n        delay: 0.12,\n        times: [0, 0.4, 0.75, 1],\n      },\n      {\n        nodes: [2],\n        origin: [12, 19],\n        to: { scale: [1, 1.6, 0.9, 1] },\n        duration: 0.45,\n        delay: 0.24,\n        times: [0, 0.4, 0.75, 1],\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "Euro",
       "slug": "euro",
       "trigger": "hover",
@@ -2581,6 +3226,38 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const EyeOff = /* @__PURE__ */ createIcon(\r\n  \"EyeOff\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49\",\r\n      },\r\n    ],\r\n    [\"path\", { d: \"M14.084 14.158a3 3 0 0 1-4.242-4.242\" }],\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\",\r\n      },\r\n    ],\r\n    [\"path\", { d: \"m2 2 20 20\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [0, 1, 2],\r\n        origin: [12, 12],\r\n        to: { scaleY: [1, 0.05, 1.1, 1] },\r\n        duration: 0.4,\r\n        times: [0, 0.4, 0.75, 1],\r\n      },\r\n      {\r\n        nodes: [3],\r\n        to: { pathLength: [0, 1], opacity: [0, 1] },\r\n        duration: 0.45,\r\n        ease: [0.65, 0, 0.35, 1],\r\n        delay: 0.1,\r\n        values: { opacity: { duration: 0.1, ease: \"linear\" } },\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "EyeToggle",
+      "slug": "eye-toggle",
+      "trigger": "state",
+      "mechanic": "strike",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "eye",
+        "eye-off",
+        "show",
+        "hide",
+        "password",
+        "visibility"
+      ],
+      "aliases": [
+        "VisibilityToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "visible",
+          "hidden"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const EyeToggle = /* @__PURE__ */ createIcon(\n  \"EyeToggle\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\",\n      },\n    ],\n    [\"circle\", { cx: \"12\", cy: \"12\", r: \"3\" }],\n    [\"path\", { d: \"m2 2 20 20\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [0], origin: [12, 12], to: { scaleY: 0.82 } },\n      { nodes: [1], origin: [12, 12], to: { scale: 0.55 } },\n      { nodes: [2], from: { pathLength: 0, opacity: 0 }, to: { pathLength: 1, opacity: 1 } },\n    ],\n  }\n);\n"
     },
     {
       "name": "Fan",
@@ -3037,6 +3714,65 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Folder = /* @__PURE__ */ createIcon(\r\n  \"Folder\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\",\r\n      },\r\n    ],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: \"all\",\r\n        origin: [12, 20],\r\n        to: { scaleY: [1, 0.976, 1.108, 0.97, 1.011, 1] },\r\n        duration: 0.6,\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "FolderSync",
+      "slug": "folder-sync",
+      "trigger": "hover",
+      "mechanic": "spin",
+      "category": "Loaders",
+      "categories": [
+        "Loaders"
+      ],
+      "tags": [
+        "folder",
+        "sync",
+        "syncing",
+        "backup",
+        "update",
+        "files"
+      ],
+      "aliases": [
+        "SyncFolder"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const FolderSync = /* @__PURE__ */ createIcon(\n  \"FolderSync\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v.5\",\n      },\n    ],\n    [\"path\", { d: \"M12 10v4h4\" }],\n    [\"path\", { d: \"m12 14 1.535-1.605a5 5 0 0 1 8 1.5\" }],\n    [\"path\", { d: \"M22 22v-4h-4\" }],\n    [\"path\", { d: \"m22 18-1.535 1.605a5 5 0 0 1-8-1.5\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: [1, 2, 3, 4],\n        origin: [17, 16],\n        to: { rotate: [0, 180] },\n        duration: 0.8,\n        ease: [0.65, 0, 0.35, 1],\n      },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "FolderToggle",
+      "slug": "folder-toggle",
+      "trigger": "state",
+      "mechanic": "open",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "folder",
+        "open",
+        "close",
+        "directory",
+        "files"
+      ],
+      "aliases": [
+        "FolderOpenToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "closed",
+          "open"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const FolderToggle = /* @__PURE__ */ createIcon(\n  \"FolderToggle\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\",\n      },\n    ],\n    [\n      \"path\",\n      {\n        d: \"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\",\n      },\n    ],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [0], origin: [12, 12], to: { scale: 0.5, opacity: 0 } },\n      {\n        nodes: [1],\n        origin: [12, 12],\n        from: { scale: 0.5, opacity: 0 },\n        to: { scale: 1, opacity: 1 },\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "Footprints",
       "slug": "footprints",
       "trigger": "hover",
@@ -3059,6 +3795,65 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Footprints = /* @__PURE__ */ createIcon(\r\n  \"Footprints\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z\",\r\n      },\r\n    ],\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z\",\r\n      },\r\n    ],\r\n    [\"path\", { d: \"M16 17h4\" }],\r\n    [\"path\", { d: \"M4 13h4\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      { nodes: [0, 3], to: { y: [0, 0.528, -2.4, 0.672, -0.24, 0] }, duration: 0.5 },\r\n      {\r\n        nodes: [1, 2],\r\n        to: { y: [0, 0.528, -2.4, 0.672, -0.24, 0] },\r\n        duration: 0.5,\r\n        delay: 0.25,\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "Frown",
+      "slug": "frown",
+      "trigger": "hover",
+      "mechanic": "sigh",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "frown",
+        "sad",
+        "emoji",
+        "unhappy",
+        "reaction",
+        "face"
+      ],
+      "aliases": [
+        "EmojiSad"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const Frown = /* @__PURE__ */ createIcon(\n  \"Frown\",\n  [\n    [\"path\", { d: \"M15 10V9\" }],\n    [\"path\", { d: \"M9 10V9\" }],\n    [\"path\", { d: \"M9 16a5 5 0 016 0\" }],\n    [\"circle\", { cx: \"12\", cy: \"12\", r: \"10\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      { nodes: \"all\", to: { y: [0, 1.2, 0.8, 0] }, duration: 0.9, times: [0, 0.35, 0.7, 1] },\n      {\n        nodes: [2],\n        origin: [12, 15.5],\n        to: { scaleY: [1, 1.5, 1.3, 1] },\n        duration: 0.9,\n        times: [0, 0.35, 0.7, 1],\n      },\n      { nodes: [0, 1], to: { y: [0, 0.7, 0.7, 0] }, duration: 0.9, times: [0, 0.35, 0.7, 1] },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "FullscreenToggle",
+      "slug": "fullscreen-toggle",
+      "trigger": "state",
+      "mechanic": "fold",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "fullscreen",
+        "maximize",
+        "minimize",
+        "expand",
+        "exit fullscreen"
+      ],
+      "aliases": [
+        "MaximizeToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "normal",
+          "fullscreen"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const FullscreenToggle = /* @__PURE__ */ createIcon(\n  \"FullscreenToggle\",\n  [\n    [\"path\", { d: \"M8 3H5a2 2 0 0 0-2 2v3\" }],\n    [\"path\", { d: \"M21 8V5a2 2 0 0 0-2-2h-3\" }],\n    [\"path\", { d: \"M3 16v3a2 2 0 0 0 2 2h3\" }],\n    [\"path\", { d: \"M16 21h3a2 2 0 0 0 2-2v-3\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [0], origin: [5.5, 5.5], to: { rotate: 180 } },\n      { nodes: [1], origin: [18.5, 5.5], to: { rotate: 180 } },\n      { nodes: [2], origin: [5.5, 18.5], to: { rotate: 180 } },\n      { nodes: [3], origin: [18.5, 18.5], to: { rotate: 180 } },\n    ],\n  }\n);\n"
     },
     {
       "name": "Gamepad2",
@@ -3107,6 +3902,34 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Gauge = /* @__PURE__ */ createIcon(\r\n  \"Gauge\",\r\n  [[\"path\", { d: \"M3.34 19a10 10 0 1 1 17.32 0\" }], [\"path\", { d: \"m12 14 4-4\" }]],\r\n  {\r\n    mode: \"once\",\r\n    parts: [{ nodes: [1], origin: [12, 14], to: { rotate: [0, -82.5, 22.5, 0] }, duration: 1 }],\r\n  },\r\n  { kind: \"turn\", node: 1, origin: [12, 14], from: -120, to: 120, drawn: 45 }\r\n);\r\n"
+    },
+    {
+      "name": "Ghost",
+      "slug": "ghost",
+      "trigger": "hover",
+      "mechanic": "float",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "ghost",
+        "boo",
+        "halloween",
+        "spooky",
+        "hidden",
+        "fun"
+      ],
+      "aliases": [
+        "Boo"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const Ghost = /* @__PURE__ */ createIcon(\n  \"Ghost\",\n  [\n    [\"path\", { d: \"M9 10h.01\" }],\n    [\"path\", { d: \"M15 10h.01\" }],\n    [\n      \"path\",\n      { d: \"M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z\" },\n    ],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: \"all\",\n        origin: [12, 12],\n        to: { y: [0, -1.8, 0.4, -0.8, 0], rotate: [0, -5, 4, -2, 0] },\n        duration: 1,\n      },\n      {\n        nodes: [0, 1],\n        origin: [12, 10],\n        to: { scaleY: [1, 1, 0.1, 1, 1] },\n        duration: 0.6,\n        delay: 0.3,\n        times: [0, 0.4, 0.5, 0.6, 1],\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "Gift",
@@ -3301,6 +4124,90 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Hammer = /* @__PURE__ */ createIcon(\r\n  \"Hammer\",\r\n  [\r\n    [\"path\", { d: \"m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9\" }],\r\n    [\"path\", { d: \"m18 15 4-4\" }],\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5\",\r\n      },\r\n    ],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [{ nodes: \"all\", origin: [3, 21], to: { rotate: [0, -24, 9, 0] }, duration: 0.6 }],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "Hand",
+      "slug": "hand",
+      "trigger": "hover",
+      "mechanic": "wave",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "hand",
+        "wave",
+        "hello",
+        "hi",
+        "greeting",
+        "bye"
+      ],
+      "aliases": [
+        "Wave"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const Hand = /* @__PURE__ */ createIcon(\n  \"Hand\",\n  [\n    [\"path\", { d: \"M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2\" }],\n    [\"path\", { d: \"M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2\" }],\n    [\"path\", { d: \"M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8\" }],\n    [\n      \"path\",\n      {\n        d: \"M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\",\n      },\n    ],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: \"all\",\n        origin: [13, 22],\n        to: { rotate: [0, -12, 14, -10, 8, -4, 0] },\n        duration: 1,\n      },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "HandHeart",
+      "slug": "hand-heart",
+      "trigger": "hover",
+      "mechanic": "offer",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "care",
+        "support",
+        "donate",
+        "charity",
+        "love",
+        "hand"
+      ],
+      "aliases": [
+        "Care"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const HandHeart = /* @__PURE__ */ createIcon(\n  \"HandHeart\",\n  [\n    [\"path\", { d: \"M11 14h2a2 2 0 0 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16\" }],\n    [\n      \"path\",\n      {\n        d: \"m14.45 13.39 5.05-4.694C20.196 8 21 6.85 21 5.75a2.75 2.75 0 0 0-4.797-1.837.276.276 0 0 1-.406 0A2.75 2.75 0 0 0 11 5.75c0 1.2.802 2.248 1.5 2.946L16 11.95\",\n      },\n    ],\n    [\"path\", { d: \"m2 15 6 6\" }],\n    [\n      \"path\",\n      {\n        d: \"m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a1 1 0 0 0-2.75-2.91\",\n      },\n    ],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      { nodes: [0, 2, 3], origin: [5, 20], to: { rotate: [0, -4, 1, 0] }, duration: 0.6 },\n      {\n        nodes: [1],\n        origin: [16, 8],\n        to: { y: [0, -1.6, -1.6, 0], scale: [1, 1.2, 0.95, 1] },\n        duration: 0.7,\n        times: [0, 0.35, 0.65, 1],\n      },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "HandMetal",
+      "slug": "hand-metal",
+      "trigger": "hover",
+      "mechanic": "rock",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "rock",
+        "metal",
+        "horns",
+        "awesome",
+        "party",
+        "hand"
+      ],
+      "aliases": [
+        "RockOn"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const HandMetal = /* @__PURE__ */ createIcon(\n  \"HandMetal\",\n  [\n    [\"path\", { d: \"M18 12.5V10a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1.4\" }],\n    [\"path\", { d: \"M14 11V9a2 2 0 1 0-4 0v2\" }],\n    [\"path\", { d: \"M10 10.5V5a2 2 0 1 0-4 0v9\" }],\n    [\n      \"path\",\n      {\n        d: \"m7 15-1.76-1.76a2 2 0 0 0-2.83 2.82l3.6 3.6C7.5 21.14 9.2 22 12 22h2a8 8 0 0 0 8-8V7a2 2 0 1 0-4 0v5\",\n      },\n    ],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: \"all\",\n        origin: [12, 22],\n        to: { y: [0, -1.6, 0.3, -1.4, 0], rotate: [0, -6, 2, 6, 0] },\n        duration: 0.8,\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "Handshake",
       "slug": "handshake",
       "trigger": "hover",
@@ -3347,6 +4254,62 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const HardDrive = /* @__PURE__ */ createIcon(\r\n  \"HardDrive\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\",\r\n      },\r\n    ],\r\n    [\"path\", { d: \"M21.946 12.013H2.054\" }],\r\n    [\"path\", { d: \"M6 16h.01\" }],\r\n    [\"path\", { d: \"M10 16h.01\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      { nodes: \"all\", to: { x: [0, -0.8, 0.8, -0.55, 0.3, -0.1, 0] }, duration: 0.5 },\r\n      { nodes: [2], to: { opacity: [1, 0.1, 1, 0.1, 1] }, duration: 0.8, delay: 0 },\r\n      { nodes: [3], to: { opacity: [1, 0.1, 1, 0.1, 1] }, duration: 0.8, delay: 0.1 },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "HardDriveDownload",
+      "slug": "hard-drive-download",
+      "trigger": "hover",
+      "mechanic": "drop",
+      "category": "Loaders",
+      "categories": [
+        "Loaders"
+      ],
+      "tags": [
+        "download",
+        "save",
+        "hard drive",
+        "storage",
+        "disk",
+        "install"
+      ],
+      "aliases": [
+        "SaveToDisk"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const HardDriveDownload = /* @__PURE__ */ createIcon(\n  \"HardDriveDownload\",\n  [\n    [\"path\", { d: \"M12 2v8\" }],\n    [\"path\", { d: \"m16 6-4 4-4-4\" }],\n    [\"rect\", { width: \"20\", height: \"8\", x: \"2\", y: \"14\", rx: \"2\" }],\n    [\"path\", { d: \"M6 18h.01\" }],\n    [\"path\", { d: \"M10 18h.01\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: [0, 1],\n        to: { y: [0, 3, 3, -3, 0], opacity: [1, 0, 0, 0, 1] },\n        duration: 1,\n        times: [0, 0.4, 0.45, 0.5, 1],\n      },\n      { nodes: [3, 4], to: { opacity: [1, 0.15, 1, 0.15, 1] }, duration: 0.5, delay: 0.35 },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "HardDriveUpload",
+      "slug": "hard-drive-upload",
+      "trigger": "hover",
+      "mechanic": "lift",
+      "category": "Loaders",
+      "categories": [
+        "Loaders"
+      ],
+      "tags": [
+        "upload",
+        "hard drive",
+        "storage",
+        "disk",
+        "backup",
+        "export"
+      ],
+      "aliases": [
+        "UploadFromDisk"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const HardDriveUpload = /* @__PURE__ */ createIcon(\n  \"HardDriveUpload\",\n  [\n    [\"path\", { d: \"m16 6-4-4-4 4\" }],\n    [\"path\", { d: \"M12 2v8\" }],\n    [\"rect\", { width: \"20\", height: \"8\", x: \"2\", y: \"14\", rx: \"2\" }],\n    [\"path\", { d: \"M6 18h.01\" }],\n    [\"path\", { d: \"M10 18h.01\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: [0, 1],\n        to: { y: [0, -3, -3, 3, 0], opacity: [1, 0, 0, 0, 1] },\n        duration: 1,\n        times: [0, 0.4, 0.45, 0.5, 1],\n      },\n      { nodes: [3, 4], to: { opacity: [1, 0.15, 1, 0.15, 1] }, duration: 0.5 },\n    ],\n  }\n);\n"
     },
     {
       "name": "Hash",
@@ -3425,6 +4388,88 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Heart = /* @__PURE__ */ createIcon(\r\n  \"Heart\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\",\r\n      },\r\n    ],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: \"all\",\r\n        origin: [12, 12],\r\n        to: { scale: [1, 1.204, 0.939, 1.143, 0.98, 1] },\r\n        duration: 0.85,\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "HeartBurst",
+      "slug": "heart-burst",
+      "trigger": "hover",
+      "mechanic": "burst",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "heart",
+        "like",
+        "love",
+        "reaction",
+        "favorite",
+        "burst"
+      ],
+      "aliases": [
+        "Like"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const HeartBurst = /* @__PURE__ */ createIcon(\n  \"HeartBurst\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\",\n      },\n    ],\n    [\"line\", { x1: 12, y1: 1.5, x2: 12, y2: -0.5 }],\n    [\"line\", { x1: 21.53, y1: 7, x2: 23.26, y2: 6 }],\n    [\"line\", { x1: 21.53, y1: 18, x2: 23.26, y2: 19 }],\n    [\"line\", { x1: 12, y1: 23.5, x2: 12, y2: 25.5 }],\n    [\"line\", { x1: 2.47, y1: 18, x2: 0.74, y2: 19 }],\n    [\"line\", { x1: 2.47, y1: 7, x2: 0.74, y2: 6 }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: [0],\n        origin: [12, 13],\n        to: { scale: [1, 0.8, 1.22, 0.94, 1.04, 1] },\n        duration: 0.7,\n        times: [0, 0.15, 0.4, 0.6, 0.8, 1],\n      },\n      {\n        nodes: [1, 2, 3, 4, 5, 6],\n        origin: [12, 12.5],\n        from: { opacity: 0 },\n        to: { opacity: [0, 1, 0, 0], scale: [0.55, 1, 1.2, 1] },\n        duration: 0.6,\n        delay: 0.12,\n        times: [0, 0.35, 0.75, 1],\n      },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "HeartCrack",
+      "slug": "heart-crack",
+      "trigger": "hover",
+      "mechanic": "crack",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "heartbreak",
+        "broken heart",
+        "sad",
+        "breakup",
+        "reaction"
+      ],
+      "aliases": [
+        "BrokenHeart"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const HeartCrack = /* @__PURE__ */ createIcon(\n  \"HeartCrack\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M12.409 5.824c-.702.792-1.15 1.496-1.415 2.166l2.153 2.156a.5.5 0 0 1 0 .707l-2.293 2.293a.5.5 0 0 0 0 .707L12 15\",\n      },\n    ],\n    [\n      \"path\",\n      {\n        d: \"M13.508 20.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5a5.5 5.5 0 0 1 9.591-3.677.6.6 0 0 0 .818.001A5.5 5.5 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5z\",\n      },\n    ],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: \"all\",\n        origin: [12, 13],\n        to: { x: [0, -0.9, 0.9, -0.6, 0.4, 0], scale: [1, 0.94, 1, 1, 1, 1] },\n        duration: 0.6,\n      },\n      {\n        nodes: [0],\n        to: { pathLength: [0, 1], opacity: [0, 1] },\n        duration: 0.45,\n        ease: [0.65, 0, 0.35, 1],\n        values: { opacity: { duration: 0.1, ease: \"linear\" } },\n      },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "HeartPlus",
+      "slug": "heart-plus",
+      "trigger": "hover",
+      "mechanic": "pop",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "add to favorites",
+        "heart",
+        "like",
+        "plus",
+        "wishlist"
+      ],
+      "aliases": [
+        "AddFavorite"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const HeartPlus = /* @__PURE__ */ createIcon(\n  \"HeartPlus\",\n  [\n    [\n      \"path\",\n      {\n        d: \"m14.479 19.374-.971.939a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5a5.2 5.2 0 0 1-.219 1.49\",\n      },\n    ],\n    [\"path\", { d: \"M15 15h6\" }],\n    [\"path\", { d: \"M18 12v6\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      { nodes: [0], origin: [12, 13], to: { scale: [1, 0.86, 1.14, 0.97, 1] }, duration: 0.6 },\n      {\n        nodes: [1, 2],\n        origin: [18, 15],\n        to: { scale: [1, 0, 1.4, 0.9, 1] },\n        duration: 0.5,\n        delay: 0.12,\n        times: [0, 0.15, 0.5, 0.75, 1],\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "HeartPulse",
       "slug": "heart-pulse",
       "trigger": "hover",
@@ -3447,6 +4492,38 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const HeartPulse = /* @__PURE__ */ createIcon(\r\n  \"HeartPulse\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\",\r\n      },\r\n    ],\r\n    [\"path\", { d: \"M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [0],\r\n        origin: [12, 12],\r\n        to: { scale: [1, 1.102, 0.969, 1.071, 0.99, 1] },\r\n        duration: 0.85,\r\n      },\r\n      {\r\n        nodes: [1],\r\n        to: { pathLength: [0, 1], opacity: [0, 1] },\r\n        duration: 0.7,\r\n        ease: [0.65, 0, 0.35, 1],\r\n        values: { opacity: { duration: 0.1, ease: \"linear\" } },\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "HeartToggle",
+      "slug": "heart-toggle",
+      "trigger": "state",
+      "mechanic": "fill",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "heart",
+        "like",
+        "favorite",
+        "love",
+        "filled"
+      ],
+      "aliases": [
+        "LikeToggle",
+        "FavoriteToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "off",
+          "on"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const HeartToggle = /* @__PURE__ */ createIcon(\n  \"HeartToggle\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\",\n      },\n    ],\n    [\n      \"path\",\n      {\n        d: \"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\",\n        fill: \"currentColor\",\n      },\n    ],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      {\n        nodes: [0],\n        origin: [12, 13],\n        to: { scale: [1, 0.86, 1.08, 1] },\n        duration: 0.42,\n        times: [0, 0.3, 0.7, 1],\n      },\n      {\n        nodes: [1],\n        origin: [12, 13],\n        from: { scale: 0, opacity: 0 },\n        to: { scale: 1, opacity: 1 },\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "HelpCircle",
@@ -3808,6 +4885,34 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Landmark = /* @__PURE__ */ createIcon(\r\n  \"Landmark\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\",\r\n      },\r\n    ],\r\n    [\"path\", { d: \"M3 22h18\" }],\r\n    [\"path\", { d: \"M6 18v-7\" }],\r\n    [\"path\", { d: \"M10 18v-7\" }],\r\n    [\"path\", { d: \"M14 18v-7\" }],\r\n    [\"path\", { d: \"M18 18v-7\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      { nodes: [2], to: { y: [0, 0.352, -1.6, 0.448, -0.16, 0] }, duration: 0.45, delay: 0 },\r\n      { nodes: [3], to: { y: [0, 0.352, -1.6, 0.448, -0.16, 0] }, duration: 0.45, delay: 0.07 },\r\n      { nodes: [4], to: { y: [0, 0.352, -1.6, 0.448, -0.16, 0] }, duration: 0.45, delay: 0.14 },\r\n      { nodes: [5], to: { y: [0, 0.352, -1.6, 0.448, -0.16, 0] }, duration: 0.45, delay: 0.21 },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "Laugh",
+      "slug": "laugh",
+      "trigger": "hover",
+      "mechanic": "laugh",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "laugh",
+        "emoji",
+        "happy",
+        "joy",
+        "reaction",
+        "face"
+      ],
+      "aliases": [
+        "EmojiLaugh"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const Laugh = /* @__PURE__ */ createIcon(\n  \"Laugh\",\n  [\n    [\"path\", { d: \"M15 10V9\" }],\n    [\n      \"path\",\n      {\n        d: \"M7.084 14.302a5.12 5.12 0 009.833 0 .24.24 0 00-.235-.302H7.32a.24.24 0 00-.235.302\",\n      },\n    ],\n    [\"path\", { d: \"M9 10V9\" }],\n    [\"circle\", { cx: \"12\", cy: \"12\", r: \"10\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: \"all\",\n        origin: [12, 21],\n        to: { rotate: [0, -5, 5, -4, 4, -2, 0] },\n        duration: 0.9,\n      },\n      {\n        nodes: [1],\n        origin: [12, 15],\n        to: { scaleY: [1, 1.3, 0.85, 1.25, 0.9, 1] },\n        duration: 0.9,\n      },\n      { nodes: [0, 2], origin: [12, 9.5], to: { scaleY: [1, 0.2, 1, 0.2, 1] }, duration: 0.9 },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "Layers",
       "slug": "layers",
       "trigger": "hover",
@@ -3903,6 +5008,38 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Lightbulb = /* @__PURE__ */ createIcon(\r\n  \"Lightbulb\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\",\r\n      },\r\n    ],\r\n    [\"path\", { d: \"M9 18h6\" }],\r\n    [\"path\", { d: \"M10 22h4\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [0],\r\n        origin: [12, 9],\r\n        to: { scale: [1, 1.102, 0.969, 1.071, 0.99, 1] },\r\n        duration: 0.85,\r\n      },\r\n      { nodes: [1, 2], to: { opacity: [1, 0.05, 1] }, duration: 0.5 },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "LightbulbToggle",
+      "slug": "lightbulb-toggle",
+      "trigger": "state",
+      "mechanic": "glow",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "lightbulb",
+        "light",
+        "idea",
+        "lamp",
+        "on",
+        "off"
+      ],
+      "aliases": [
+        "LightToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "off",
+          "on"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const LightbulbToggle = /* @__PURE__ */ createIcon(\n  \"LightbulbToggle\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\",\n      },\n    ],\n    [\"path\", { d: \"M9 18h6\" }],\n    [\"path\", { d: \"M10 22h4\" }],\n    [\"line\", { x1: 4, y1: 8, x2: 2, y2: 8 }],\n    [\"line\", { x1: 6.34, y1: 2.34, x2: 4.93, y2: 0.93 }],\n    [\"line\", { x1: 17.66, y1: 2.34, x2: 19.07, y2: 0.93 }],\n    [\"line\", { x1: 20, y1: 8, x2: 22, y2: 8 }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      {\n        nodes: [0, 1, 2],\n        origin: [12, 20],\n        to: { scale: [1, 1.06, 0.98, 1] },\n        duration: 0.4,\n        times: [0, 0.3, 0.7, 1],\n      },\n      {\n        nodes: [3, 4, 5, 6],\n        origin: [12, 8],\n        from: { opacity: 0, scale: 0.6 },\n        to: { opacity: 1, scale: 1 },\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "LineChart",
       "slug": "line-chart",
       "trigger": "hover",
@@ -3947,6 +5084,37 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Link = /* @__PURE__ */ createIcon(\r\n  \"Link\",\r\n  [\r\n    [\"path\", { d: \"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\" }],\r\n    [\"path\", { d: \"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\" }],\r\n  ],\r\n  {\r\n    mode: \"hold\",\r\n    parts: [{ nodes: [0], to: { x: 1.6, y: -1.6 } }, { nodes: [1], to: { x: -1.6, y: 1.6 } }],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "LinkToggle",
+      "slug": "link-toggle",
+      "trigger": "state",
+      "mechanic": "break",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "link",
+        "unlink",
+        "chain",
+        "connect",
+        "disconnect"
+      ],
+      "aliases": [
+        "UnlinkToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "linked",
+          "unlinked"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const LinkToggle = /* @__PURE__ */ createIcon(\n  \"LinkToggle\",\n  [\n    [\"path\", { d: \"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\" }],\n    [\"path\", { d: \"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\" }],\n    [\"line\", { x1: \"8\", x2: \"8\", y1: \"2\", y2: \"5\" }],\n    [\"line\", { x1: \"2\", x2: \"5\", y1: \"8\", y2: \"8\" }],\n    [\"line\", { x1: \"16\", x2: \"16\", y1: \"19\", y2: \"22\" }],\n    [\"line\", { x1: \"19\", x2: \"22\", y1: \"16\", y2: \"16\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [0], to: { x: 1.6, y: -1.6 } },\n      { nodes: [1], to: { x: -1.6, y: 1.6 } },\n      {\n        nodes: [2, 3, 4, 5],\n        origin: [12, 12],\n        from: { opacity: 0, scale: 0.7 },\n        to: { opacity: 1, scale: 1 },\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "ListChecks",
@@ -4001,6 +5169,58 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Loader = /* @__PURE__ */ createIcon(\r\n  \"Loader\",\r\n  [\r\n    [\"path\", { d: \"M12 2v4\" }],\r\n    [\"path\", { d: \"m16.2 7.8 2.9-2.9\" }],\r\n    [\"path\", { d: \"M18 12h4\" }],\r\n    [\"path\", { d: \"m16.2 16.2 2.9 2.9\" }],\r\n    [\"path\", { d: \"M12 18v4\" }],\r\n    [\"path\", { d: \"m4.9 19.1 2.9-2.9\" }],\r\n    [\"path\", { d: \"M2 12h4\" }],\r\n    [\"path\", { d: \"m4.9 4.9 2.9 2.9\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: \"all\",\r\n        origin: [12, 12],\r\n        to: { rotate: [0, -3.6, 47.7, 44.1, 45] },\r\n        duration: 0.8,\r\n        times: [0, 0.18, 0.7, 0.86, 1],\r\n      },\r\n      { nodes: [0], to: { opacity: [1, 0.15, 1] }, duration: 0.45, delay: 0 },\r\n      { nodes: [1], to: { opacity: [1, 0.15, 1] }, duration: 0.45, delay: 0.05 },\r\n      { nodes: [2], to: { opacity: [1, 0.15, 1] }, duration: 0.45, delay: 0.1 },\r\n      { nodes: [3], to: { opacity: [1, 0.15, 1] }, duration: 0.45, delay: 0.15 },\r\n      { nodes: [4], to: { opacity: [1, 0.15, 1] }, duration: 0.45, delay: 0.2 },\r\n      { nodes: [5], to: { opacity: [1, 0.15, 1] }, duration: 0.45, delay: 0.25 },\r\n      { nodes: [6], to: { opacity: [1, 0.15, 1] }, duration: 0.45, delay: 0.3 },\r\n      { nodes: [7], to: { opacity: [1, 0.15, 1] }, duration: 0.45, delay: 0.35 },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "LoaderCircle",
+      "slug": "loader-circle",
+      "trigger": "hover",
+      "mechanic": "spin",
+      "category": "Loaders",
+      "categories": [
+        "Loaders"
+      ],
+      "tags": [
+        "loader",
+        "loading",
+        "spinner",
+        "wait",
+        "progress"
+      ],
+      "aliases": [
+        "Spinner"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const LoaderCircle = /* @__PURE__ */ createIcon(\n  \"LoaderCircle\",\n  [[\"path\", { d: \"M21 12a9 9 0 1 1-6.219-8.56\" }]],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: \"all\",\n        origin: [12, 12],\n        to: { rotate: [0, 360] },\n        duration: 0.8,\n        ease: \"linear\",\n      },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "LoaderPinwheel",
+      "slug": "loader-pinwheel",
+      "trigger": "hover",
+      "mechanic": "spin",
+      "category": "Loaders",
+      "categories": [
+        "Loaders"
+      ],
+      "tags": [
+        "loader",
+        "loading",
+        "pinwheel",
+        "spinner",
+        "wait"
+      ],
+      "aliases": [],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const LoaderPinwheel = /* @__PURE__ */ createIcon(\n  \"LoaderPinwheel\",\n  [\n    [\"path\", { d: \"M22 12a1 1 0 0 1-10 0 1 1 0 0 0-10 0\" }],\n    [\"path\", { d: \"M7 20.7a1 1 0 1 1 5-8.7 1 1 0 1 0 5-8.6\" }],\n    [\"path\", { d: \"M7 3.3a1 1 0 1 1 5 8.6 1 1 0 1 0 5 8.6\" }],\n    [\"circle\", { cx: \"12\", cy: \"12\", r: \"10\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: [0, 1, 2],\n        origin: [12, 12],\n        to: { rotate: [0, 360] },\n        duration: 1,\n        ease: [0.65, 0, 0.35, 1],\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "Locate",
       "slug": "locate",
       "trigger": "hover",
@@ -4051,6 +5271,37 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Lock = /* @__PURE__ */ createIcon(\r\n  \"Lock\",\r\n  [\r\n    [\"rect\", { rx: \"2\", ry: \"2\", x: \"3\", y: \"11\", width: \"18\", height: \"11\" }],\r\n    [\"path\", { d: \"M7 11V7a5 5 0 0 1 10 0v4\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [{ nodes: [1], to: { y: [0, 0.634, -2.88, 0.806, -0.288, 0] }, duration: 0.6 }],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "LockToggle",
+      "slug": "lock-toggle",
+      "trigger": "state",
+      "mechanic": "unlatch",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "lock",
+        "unlock",
+        "padlock",
+        "security",
+        "private"
+      ],
+      "aliases": [
+        "PadlockToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "locked",
+          "unlocked"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const LockToggle = /* @__PURE__ */ createIcon(\n  \"LockToggle\",\n  [\n    [\"rect\", { width: \"18\", height: \"11\", x: \"3\", y: \"11\", rx: \"2\", ry: \"2\" }],\n    [\"path\", { d: \"M7 11V7a5 5 0 0 1 10 0v4\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [{ nodes: [1], origin: [7, 11], to: { y: -2.6, rotate: -14 } }],\n  }\n);\n"
     },
     {
       "name": "LogIn",
@@ -4335,6 +5586,62 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Medal = /* @__PURE__ */ createIcon(\r\n  \"Medal\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15\",\r\n      },\r\n    ],\r\n    [\"path\", { d: \"M11 12 5.12 2.2\" }],\r\n    [\"path\", { d: \"m13 12 5.88-9.8\" }],\r\n    [\"path\", { d: \"M8 7h8\" }],\r\n    [\"circle\", { cx: \"12\", cy: \"17\", r: \"5\" }],\r\n    [\"path\", { d: \"M12 18v-2h-.5\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [4, 5],\r\n        origin: [12, 10],\r\n        to: { rotate: [0, -3, 14, -8.5, 4.5, -1.5, 0] },\r\n        duration: 0.95,\r\n        times: [0, 0.12, 0.32, 0.55, 0.74, 0.88, 1],\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "Megaphone",
+      "slug": "megaphone",
+      "trigger": "hover",
+      "mechanic": "shout",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "megaphone",
+        "announce",
+        "marketing",
+        "shout",
+        "news",
+        "promotion"
+      ],
+      "aliases": [
+        "Announcement"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const Megaphone = /* @__PURE__ */ createIcon(\n  \"Megaphone\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z\",\n      },\n    ],\n    [\"path\", { d: \"M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14\" }],\n    [\"path\", { d: \"M8 6v8\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: \"all\",\n        origin: [8, 14],\n        to: { rotate: [0, 4, -8, -6, -8, 0] },\n        duration: 0.8,\n        times: [0, 0.15, 0.35, 0.55, 0.75, 1],\n      },\n      {\n        nodes: [0],\n        origin: [11, 10],\n        to: { scale: [1, 1, 1.1, 0.98, 1.08, 1] },\n        duration: 0.8,\n        times: [0, 0.15, 0.35, 0.55, 0.75, 1],\n      },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "Meh",
+      "slug": "meh",
+      "trigger": "hover",
+      "mechanic": "glance",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "meh",
+        "neutral",
+        "emoji",
+        "indifferent",
+        "reaction",
+        "face"
+      ],
+      "aliases": [
+        "EmojiNeutral"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const Meh = /* @__PURE__ */ createIcon(\n  \"Meh\",\n  [\n    [\"path\", { d: \"M15 10V9\" }],\n    [\"path\", { d: \"M8 16h8\" }],\n    [\"path\", { d: \"M9 10V9\" }],\n    [\"circle\", { cx: \"12\", cy: \"12\", r: \"10\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: [0, 2],\n        to: { x: [0, -1.5, -1.5, 1.5, 1.5, 0] },\n        duration: 1,\n        times: [0, 0.15, 0.4, 0.55, 0.8, 1],\n      },\n      {\n        nodes: [1],\n        origin: [12, 16],\n        to: { rotate: [0, -8, -8, 8, 8, 0] },\n        duration: 1,\n        times: [0, 0.15, 0.4, 0.55, 0.8, 1],\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "Menu",
       "slug": "menu",
       "trigger": "hover",
@@ -4363,6 +5670,38 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Menu = /* @__PURE__ */ createIcon(\r\n  \"Menu\",\r\n  [[\"path\", { d: \"M4 5h16\" }], [\"path\", { d: \"M4 12h16\" }], [\"path\", { d: \"M4 19h16\" }]],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      { nodes: [0], to: { x: [0, -0.528, 2.4, -0.672, 0.24, 0] }, duration: 0.5, delay: 0 },\r\n      { nodes: [1], to: { x: [0, -0.528, 2.4, -0.672, 0.24, 0] }, duration: 0.5, delay: 0.08 },\r\n      { nodes: [2], to: { x: [0, -0.528, 2.4, -0.672, 0.24, 0] }, duration: 0.5, delay: 0.16 },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "MenuToggle",
+      "slug": "menu-toggle",
+      "trigger": "state",
+      "mechanic": "cross",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "menu",
+        "close",
+        "hamburger",
+        "x",
+        "navigation",
+        "drawer"
+      ],
+      "aliases": [
+        "HamburgerToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "closed",
+          "open"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const MenuToggle = /* @__PURE__ */ createIcon(\n  \"MenuToggle\",\n  [[\"path\", { d: \"M4 5h16\" }], [\"path\", { d: \"M4 12h16\" }], [\"path\", { d: \"M4 19h16\" }]],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [0], origin: [12, 5], to: { y: 7, rotate: 45 } },\n      { nodes: [1], origin: [12, 12], to: { scaleX: 0, opacity: 0 } },\n      { nodes: [2], origin: [12, 19], to: { y: -7, rotate: -45 } },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "MessageCircle",
       "slug": "message-circle",
       "trigger": "hover",
@@ -4386,6 +5725,90 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const MessageCircle = /* @__PURE__ */ createIcon(\r\n  \"MessageCircle\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\",\r\n      },\r\n    ],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: \"all\",\r\n        origin: [4, 20],\r\n        to: { scale: [1, 0.976, 1.108, 0.97, 1.011, 1], rotate: [0, 1.32, -6, 1.68, -0.6, 0] },\r\n        duration: 0.6,\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "MessageCircleHeart",
+      "slug": "message-circle-heart",
+      "trigger": "hover",
+      "mechanic": "beat",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "message",
+        "heart",
+        "love",
+        "reaction",
+        "chat",
+        "comment"
+      ],
+      "aliases": [
+        "LoveMessage"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const MessageCircleHeart = /* @__PURE__ */ createIcon(\n  \"MessageCircleHeart\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\",\n      },\n    ],\n    [\n      \"path\",\n      {\n        d: \"M7.828 13.07A3 3 0 0 1 12 8.764a3 3 0 0 1 5.004 2.224 3 3 0 0 1-.832 2.083l-3.447 3.62a1 1 0 0 1-1.45-.001z\",\n      },\n    ],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      { nodes: [0], origin: [3, 21], to: { scale: [1, 0.95, 1.03, 1] }, duration: 0.5 },\n      {\n        nodes: [1],\n        origin: [12, 12.5],\n        to: { scale: [1, 1.35, 0.9, 1.15, 1] },\n        duration: 0.6,\n        delay: 0.08,\n      },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "MessageCircleMore",
+      "slug": "message-circle-more",
+      "trigger": "hover",
+      "mechanic": "type",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "message",
+        "typing",
+        "chat",
+        "dots",
+        "comment",
+        "reply"
+      ],
+      "aliases": [
+        "MessageTyping"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const MessageCircleMore = /* @__PURE__ */ createIcon(\n  \"MessageCircleMore\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\",\n      },\n    ],\n    [\"path\", { d: \"M8 12h.01\" }],\n    [\"path\", { d: \"M12 12h.01\" }],\n    [\"path\", { d: \"M16 12h.01\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      { nodes: [1], to: { y: [0, -2.2, 0.4, 0] }, duration: 0.45, times: [0, 0.4, 0.75, 1] },\n      {\n        nodes: [2],\n        to: { y: [0, -2.2, 0.4, 0] },\n        duration: 0.45,\n        times: [0, 0.4, 0.75, 1],\n        delay: 0.12,\n      },\n      {\n        nodes: [3],\n        to: { y: [0, -2.2, 0.4, 0] },\n        duration: 0.45,\n        times: [0, 0.4, 0.75, 1],\n        delay: 0.24,\n      },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "MessageCircleQuestion",
+      "slug": "message-circle-question",
+      "trigger": "hover",
+      "mechanic": "wonder",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "question",
+        "help",
+        "faq",
+        "ask",
+        "support",
+        "chat"
+      ],
+      "aliases": [
+        "AskQuestion"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const MessageCircleQuestion = /* @__PURE__ */ createIcon(\n  \"MessageCircleQuestion\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\",\n      },\n    ],\n    [\"path\", { d: \"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\" }],\n    [\"path\", { d: \"M12 17h.01\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      { nodes: [1], origin: [12, 13], to: { rotate: [0, -14, 10, -6, 0] }, duration: 0.7 },\n      {\n        nodes: [2],\n        to: { y: [0, -1.5, 0.3, 0] },\n        duration: 0.4,\n        delay: 0.15,\n        times: [0, 0.4, 0.75, 1],\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "MessageSquare",
       "slug": "message-square",
       "trigger": "hover",
@@ -4407,6 +5830,34 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const MessageSquare = /* @__PURE__ */ createIcon(\r\n  \"MessageSquare\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\",\r\n      },\r\n    ],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: \"all\",\r\n        origin: [3, 21],\r\n        to: { scale: [1, 0.976, 1.108, 0.97, 1.011, 1], rotate: [0, 1.32, -6, 1.68, -0.6, 0] },\r\n        duration: 0.6,\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "MessageSquareHeart",
+      "slug": "message-square-heart",
+      "trigger": "hover",
+      "mechanic": "beat",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "message",
+        "heart",
+        "love",
+        "reaction",
+        "chat",
+        "comment"
+      ],
+      "aliases": [
+        "LoveNote"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const MessageSquareHeart = /* @__PURE__ */ createIcon(\n  \"MessageSquareHeart\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\",\n      },\n    ],\n    [\n      \"path\",\n      {\n        d: \"M7.5 9.5c0 .687.265 1.383.697 1.844l3.009 3.264a1.14 1.14 0 0 0 .407.314 1 1 0 0 0 .783-.004 1.14 1.14 0 0 0 .398-.31l3.008-3.264A2.77 2.77 0 0 0 16.5 9.5 2.5 2.5 0 0 0 12 8a2.5 2.5 0 0 0-4.5 1.5\",\n      },\n    ],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      { nodes: [0], origin: [2, 21], to: { scale: [1, 0.95, 1.03, 1] }, duration: 0.5 },\n      {\n        nodes: [1],\n        origin: [12, 11.5],\n        to: { scale: [1, 1.35, 0.9, 1.15, 1] },\n        duration: 0.6,\n        delay: 0.08,\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "Metronome",
@@ -4478,6 +5929,38 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const MicOff = /* @__PURE__ */ createIcon(\r\n  \"MicOff\",\r\n  [\r\n    [\"path\", { d: \"M12 19v3\" }],\r\n    [\"path\", { d: \"M15 9.34V5a3 3 0 0 0-5.68-1.33\" }],\r\n    [\"path\", { d: \"M16.95 16.95A7 7 0 0 1 5 12v-2\" }],\r\n    [\"path\", { d: \"M18.89 13.23A7 7 0 0 0 19 12v-2\" }],\r\n    [\"path\", { d: \"M9 9v3a3 3 0 0 0 5.12 2.12\" }],\r\n    [\"path\", { d: \"m2 2 20 20\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [5],\r\n        to: { pathLength: [0, 1], opacity: [0, 1] },\r\n        duration: 0.45,\r\n        ease: [0.65, 0, 0.35, 1],\r\n        values: { opacity: { duration: 0.1, ease: \"linear\" } },\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "MicToggle",
+      "slug": "mic-toggle",
+      "trigger": "state",
+      "mechanic": "strike",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "mic",
+        "microphone",
+        "mute",
+        "unmute",
+        "record",
+        "voice"
+      ],
+      "aliases": [
+        "MuteMicToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "on",
+          "muted"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const MicToggle = /* @__PURE__ */ createIcon(\n  \"MicToggle\",\n  [\n    [\"path\", { d: \"M12 19v3\" }],\n    [\"path\", { d: \"M19 10v2a7 7 0 0 1-14 0v-2\" }],\n    [\"rect\", { x: \"9\", y: \"2\", width: \"6\", height: \"13\", rx: \"3\" }],\n    [\"path\", { d: \"m2 2 20 20\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [0, 1, 2], origin: [12, 12], to: { scale: 0.9 } },\n      {\n        nodes: [3],\n        from: { pathLength: 0, opacity: 0 },\n        to: { pathLength: 1, opacity: 1 },\n        delay: 0.04,\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "Microscope",
@@ -5035,6 +6518,34 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Paperclip = /* @__PURE__ */ createIcon(\r\n  \"Paperclip\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551\",\r\n      },\r\n    ],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: \"all\",\r\n        origin: [12, 12],\r\n        to: { rotate: [0, -12, 10.4, -7.2, 3.6, -1.2, 0] },\r\n        duration: 0.7,\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "PartyPopper",
+      "slug": "party-popper",
+      "trigger": "hover",
+      "mechanic": "pop",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "party",
+        "celebrate",
+        "confetti",
+        "congratulations",
+        "success"
+      ],
+      "aliases": [
+        "Confetti",
+        "Celebrate"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const PartyPopper = /* @__PURE__ */ createIcon(\n  \"PartyPopper\",\n  [\n    [\"path\", { d: \"M5.8 11.3 2 22l10.7-3.79\" }],\n    [\"path\", { d: \"M4 3h.01\" }],\n    [\"path\", { d: \"M22 8h.01\" }],\n    [\"path\", { d: \"M15 2h.01\" }],\n    [\"path\", { d: \"M22 20h.01\" }],\n    [\n      \"path\",\n      {\n        d: \"m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10\",\n      },\n    ],\n    [\"path\", { d: \"m22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11c-.11.7-.72 1.22-1.43 1.22H17\" }],\n    [\"path\", { d: \"m11 2 .33.82c.34.86-.2 1.82-1.11 1.98C9.52 4.9 9 5.52 9 6.23V7\" }],\n    [\n      \"path\",\n      {\n        d: \"M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z\",\n      },\n    ],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: [0, 8],\n        origin: [2, 22],\n        to: { rotate: [0, -8, 5, -2, 0] },\n        duration: 0.6,\n        times: [0, 0.2, 0.45, 0.7, 1],\n      },\n      {\n        nodes: [1, 2, 3, 4, 5, 6, 7],\n        origin: [9, 15],\n        to: { scale: [1, 0.2, 1.15, 1], opacity: [1, 0, 1, 1] },\n        duration: 0.75,\n        times: [0, 0.15, 0.6, 1],\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "Pause",
       "slug": "pause",
       "trigger": "hover",
@@ -5343,6 +6854,37 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Pin = /* @__PURE__ */ createIcon(\r\n  \"Pin\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\",\r\n      },\r\n    ],\r\n    [\"path\", { d: \"M12 17v5\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: \"all\",\r\n        origin: [12, 22],\r\n        to: {\r\n          y: [0, 0.6, -3.4, 0, -0.6, 0],\r\n          scaleY: [1, 0.86, 1.08, 0.9, 1.03, 1],\r\n          scaleX: [1, 1.1, 0.95, 1.08, 0.99, 1],\r\n        },\r\n        duration: 0.75,\r\n        times: [0, 0.14, 0.42, 0.66, 0.82, 1],\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "PinToggle",
+      "slug": "pin-toggle",
+      "trigger": "state",
+      "mechanic": "strike",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "pin",
+        "unpin",
+        "pinned",
+        "keep on top",
+        "attach"
+      ],
+      "aliases": [
+        "PinnedToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "pinned",
+          "unpinned"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const PinToggle = /* @__PURE__ */ createIcon(\n  \"PinToggle\",\n  [\n    [\"path\", { d: \"M12 17v5\" }],\n    [\n      \"path\",\n      {\n        d: \"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\",\n      },\n    ],\n    [\"path\", { d: \"m2 2 20 20\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [0, 1], origin: [12, 22], to: { y: -1.5 } },\n      {\n        nodes: [2],\n        from: { pathLength: 0, opacity: 0 },\n        to: { pathLength: 1, opacity: 1 },\n        delay: 0.04,\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "Pizza",
       "slug": "pizza",
       "trigger": "hover",
@@ -5421,6 +6963,38 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Play = /* @__PURE__ */ createIcon(\r\n  \"Play\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\",\r\n      },\r\n    ],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [{ nodes: \"all\", origin: [12, 12], to: { scale: [1, 0.784, 1.072, 1] }, duration: 0.5 }],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "PlayToggle",
+      "slug": "play-toggle",
+      "trigger": "state",
+      "mechanic": "swap",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "play",
+        "pause",
+        "media",
+        "player",
+        "audio",
+        "video"
+      ],
+      "aliases": [
+        "PlayPause"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "paused",
+          "playing"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const PlayToggle = /* @__PURE__ */ createIcon(\n  \"PlayToggle\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\",\n      },\n    ],\n    [\"rect\", { x: \"14\", y: \"3\", width: \"5\", height: \"18\", rx: \"1\" }],\n    [\"rect\", { x: \"5\", y: \"3\", width: \"5\", height: \"18\", rx: \"1\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [0], origin: [12, 12], to: { scale: 0.4, opacity: 0 } },\n      {\n        nodes: [1, 2],\n        origin: [12, 12],\n        from: { scale: 0.4, opacity: 0 },\n        to: { scale: 1, opacity: 1 },\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "Plug",
       "slug": "plug",
       "trigger": "hover",
@@ -5467,6 +7041,70 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Plus = /* @__PURE__ */ createIcon(\r\n  \"Plus\",\r\n  [[\"path\", { d: \"M5 12h14\" }], [\"path\", { d: \"M12 5v14\" }]],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: \"all\",\r\n        origin: [12, 12],\r\n        to: { rotate: [0, -7.2, 95.4, 88.2, 90] },\r\n        duration: 0.6,\r\n        times: [0, 0.18, 0.7, 0.86, 1],\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "PlusMinusToggle",
+      "slug": "plus-minus-toggle",
+      "trigger": "state",
+      "mechanic": "fold",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "plus",
+        "minus",
+        "expand",
+        "collapse",
+        "accordion",
+        "zoom"
+      ],
+      "aliases": [
+        "ExpandCollapseToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "collapsed",
+          "expanded"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const PlusMinusToggle = /* @__PURE__ */ createIcon(\n  \"PlusMinusToggle\",\n  [[\"path\", { d: \"M5 12h14\" }], [\"path\", { d: \"M12 5v14\" }]],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [{ nodes: [1], origin: [12, 12], to: { rotate: 90 } }],\n  }\n);\n"
+    },
+    {
+      "name": "PlusToggle",
+      "slug": "plus-toggle",
+      "trigger": "state",
+      "mechanic": "turn",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "plus",
+        "close",
+        "x",
+        "add",
+        "expand",
+        "fab"
+      ],
+      "aliases": [
+        "AddCloseToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "closed",
+          "open"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const PlusToggle = /* @__PURE__ */ createIcon(\n  \"PlusToggle\",\n  [[\"path\", { d: \"M5 12h14\" }], [\"path\", { d: \"M12 5v14\" }]],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [{ nodes: \"all\", origin: [12, 12], to: { rotate: 135 } }],\n  }\n);\n"
     },
     {
       "name": "Popcorn",
@@ -5589,6 +7227,34 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const QrCode = /* @__PURE__ */ createIcon(\r\n  \"QrCode\",\r\n  [\r\n    [\"rect\", { rx: \"1\", x: \"3\", y: \"3\", width: \"5\", height: \"5\" }],\r\n    [\"rect\", { rx: \"1\", x: \"16\", y: \"3\", width: \"5\", height: \"5\" }],\r\n    [\"rect\", { rx: \"1\", x: \"3\", y: \"16\", width: \"5\", height: \"5\" }],\r\n    [\"path\", { d: \"M21 16h-3a2 2 0 0 0-2 2v3\" }],\r\n    [\"path\", { d: \"M21 21v.01\" }],\r\n    [\"path\", { d: \"M12 7v3a2 2 0 0 1-2 2H7\" }],\r\n    [\"path\", { d: \"M3 12h.01\" }],\r\n    [\"path\", { d: \"M12 3h.01\" }],\r\n    [\"path\", { d: \"M12 16v.01\" }],\r\n    [\"path\", { d: \"M16 12h1\" }],\r\n    [\"path\", { d: \"M21 12v.01\" }],\r\n    [\"path\", { d: \"M12 21v-1\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: \"all\",\r\n        origin: [12, 12],\r\n        to: { scale: [1, 1.025, 0.928, 1.018, 0.993, 1] },\r\n        duration: 0.6,\r\n      },\r\n      { nodes: [0], to: { opacity: [1, 0.15, 1] }, duration: 0.4, delay: 0 },\r\n      { nodes: [1], to: { opacity: [1, 0.15, 1] }, duration: 0.4, delay: 0.04 },\r\n      { nodes: [2], to: { opacity: [1, 0.15, 1] }, duration: 0.4, delay: 0.08 },\r\n      { nodes: [3], to: { opacity: [1, 0.15, 1] }, duration: 0.4, delay: 0.12 },\r\n      { nodes: [5], to: { opacity: [1, 0.15, 1] }, duration: 0.4, delay: 0.16 },\r\n      { nodes: [4], to: { opacity: [1, 0.15, 1] }, duration: 0.4, delay: 0.2 },\r\n      { nodes: [6], to: { opacity: [1, 0.15, 1] }, duration: 0.4, delay: 0.24 },\r\n      { nodes: [7], to: { opacity: [1, 0.15, 1] }, duration: 0.4, delay: 0.28 },\r\n      { nodes: [8], to: { opacity: [1, 0.15, 1] }, duration: 0.4, delay: 0.32 },\r\n      { nodes: [9], to: { opacity: [1, 0.15, 1] }, duration: 0.4, delay: 0.36 },\r\n      { nodes: [10], to: { opacity: [1, 0.15, 1] }, duration: 0.4, delay: 0.4 },\r\n      { nodes: [11], to: { opacity: [1, 0.15, 1] }, duration: 0.4, delay: 0.44 },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "Radar",
+      "slug": "radar",
+      "trigger": "hover",
+      "mechanic": "sweep",
+      "category": "Loaders",
+      "categories": [
+        "Loaders"
+      ],
+      "tags": [
+        "radar",
+        "scan",
+        "search",
+        "nearby",
+        "detect",
+        "locating"
+      ],
+      "aliases": [
+        "Scan"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const Radar = /* @__PURE__ */ createIcon(\n  \"Radar\",\n  [\n    [\"path\", { d: \"M19.07 4.93A10 10 0 0 0 6.99 3.34\" }],\n    [\"path\", { d: \"M4 6h.01\" }],\n    [\"path\", { d: \"M2.29 9.62A10 10 0 1 0 21.31 8.35\" }],\n    [\"path\", { d: \"M16.24 7.76A6 6 0 1 0 8.23 16.67\" }],\n    [\"path\", { d: \"M12 18h.01\" }],\n    [\"path\", { d: \"M17.99 11.66A6 6 0 0 1 15.77 16.67\" }],\n    [\"circle\", { cx: \"12\", cy: \"12\", r: \"2\" }],\n    [\"path\", { d: \"m13.41 10.59 5.66-5.66\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      { nodes: [7], origin: [12, 12], to: { rotate: [0, 360] }, duration: 1.2, ease: \"linear\" },\n      { nodes: [4], origin: [12, 18], to: { scale: [1, 1.9, 1] }, duration: 0.4, delay: 0.42 },\n      { nodes: [1], origin: [4, 6], to: { scale: [1, 1.9, 1] }, duration: 0.35, delay: 0.85 },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "Radio",
       "slug": "radio",
       "trigger": "hover",
@@ -5611,6 +7277,34 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Radio = /* @__PURE__ */ createIcon(\r\n  \"Radio\",\r\n  [\r\n    [\"circle\", { cx: \"12\", cy: \"12\", r: \"2\" }],\r\n    [\"path\", { d: \"M16.247 7.761a6 6 0 0 1 0 8.478\" }],\r\n    [\"path\", { d: \"M19.075 4.933a10 10 0 0 1 0 14.134\" }],\r\n    [\"path\", { d: \"M4.925 19.067a10 10 0 0 1 0-14.134\" }],\r\n    [\"path\", { d: \"M7.753 16.239a6 6 0 0 1 0-8.478\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [0],\r\n        origin: [12, 12],\r\n        to: { scale: [1, 0.874, 1.36, 0.91, 1.036, 1] },\r\n        duration: 0.6,\r\n      },\r\n      {\r\n        nodes: [1],\r\n        origin: [12, 12],\r\n        to: { opacity: [1, 0.1, 1], scale: [1, 1.079, 0.64, 1.101, 0.964, 1] },\r\n        duration: 0.55,\r\n        delay: 0,\r\n      },\r\n      {\r\n        nodes: [4],\r\n        origin: [12, 12],\r\n        to: { opacity: [1, 0.1, 1], scale: [1, 1.079, 0.64, 1.101, 0.964, 1] },\r\n        duration: 0.55,\r\n        delay: 0.09,\r\n      },\r\n      {\r\n        nodes: [2],\r\n        origin: [12, 12],\r\n        to: { opacity: [1, 0.1, 1], scale: [1, 1.079, 0.64, 1.101, 0.964, 1] },\r\n        duration: 0.55,\r\n        delay: 0.15,\r\n      },\r\n      {\r\n        nodes: [3],\r\n        origin: [12, 12],\r\n        to: { opacity: [1, 0.1, 1], scale: [1, 1.079, 0.64, 1.101, 0.964, 1] },\r\n        duration: 0.55,\r\n        delay: 0.15,\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "RadioTower",
+      "slug": "radio-tower",
+      "trigger": "hover",
+      "mechanic": "broadcast",
+      "category": "Loaders",
+      "categories": [
+        "Loaders"
+      ],
+      "tags": [
+        "radio",
+        "tower",
+        "broadcast",
+        "signal",
+        "live",
+        "streaming"
+      ],
+      "aliases": [
+        "Broadcast"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const RadioTower = /* @__PURE__ */ createIcon(\n  \"RadioTower\",\n  [\n    [\"path\", { d: \"M4.9 16.1C1 12.2 1 5.8 4.9 1.9\" }],\n    [\"path\", { d: \"M7.8 4.7a6.14 6.14 0 0 0-.8 7.5\" }],\n    [\"circle\", { cx: \"12\", cy: \"9\", r: \"2\" }],\n    [\"path\", { d: \"M16.2 4.8c2 2 2.26 5.11.8 7.47\" }],\n    [\"path\", { d: \"M19.1 1.9a9.96 9.96 0 0 1 0 14.1\" }],\n    [\"path\", { d: \"M9.5 18h5\" }],\n    [\"path\", { d: \"m8 22 4-11 4 11\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      { nodes: [2], origin: [12, 9], to: { scale: [1, 1.4, 1] }, duration: 0.35 },\n      {\n        nodes: [1, 3],\n        origin: [12, 9],\n        to: { opacity: [1, 0.2, 1], scale: [1, 1.1, 1] },\n        duration: 0.5,\n        delay: 0.1,\n      },\n      {\n        nodes: [0, 4],\n        origin: [12, 9],\n        to: { opacity: [1, 0.2, 1], scale: [1, 1.08, 1] },\n        duration: 0.5,\n        delay: 0.25,\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "Rainbow",
@@ -5759,6 +7453,62 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Rocket = /* @__PURE__ */ createIcon(\r\n  \"Rocket\",\r\n  [\r\n    [\"path\", { d: \"M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5\" }],\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09\",\r\n      },\r\n    ],\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z\",\r\n      },\r\n    ],\r\n    [\"path\", { d: \"M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: \"all\",\r\n        to: { x: [0, -0.352, 1.6, -0.448, 0.16, 0], y: [0, 0.352, -1.6, 0.448, -0.16, 0] },\r\n        duration: 0.7,\r\n      },\r\n      {\r\n        nodes: [1],\r\n        origin: [5, 19],\r\n        to: { scale: [1, 0.881, 1.54, 0.849, 1.054, 1] },\r\n        duration: 0.5,\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "RotateCcw",
+      "slug": "rotate-ccw",
+      "trigger": "hover",
+      "mechanic": "spin",
+      "category": "Loaders",
+      "categories": [
+        "Loaders"
+      ],
+      "tags": [
+        "rotate",
+        "undo",
+        "reset",
+        "back",
+        "counterclockwise",
+        "restore"
+      ],
+      "aliases": [
+        "Undo2"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const RotateCcw = /* @__PURE__ */ createIcon(\n  \"RotateCcw\",\n  [\n    [\"path\", { d: \"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" }],\n    [\"path\", { d: \"M3 3v5h5\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: \"all\",\n        origin: [12, 12],\n        to: { rotate: [0, -360] },\n        duration: 0.9,\n        ease: [0.65, 0, 0.35, 1],\n      },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "RotateCw",
+      "slug": "rotate-cw",
+      "trigger": "hover",
+      "mechanic": "spin",
+      "category": "Loaders",
+      "categories": [
+        "Loaders"
+      ],
+      "tags": [
+        "rotate",
+        "refresh",
+        "reload",
+        "retry",
+        "redo",
+        "clockwise"
+      ],
+      "aliases": [
+        "Reload"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const RotateCw = /* @__PURE__ */ createIcon(\n  \"RotateCw\",\n  [\n    [\"path\", { d: \"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\" }],\n    [\"path\", { d: \"M21 3v5h-5\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: \"all\",\n        origin: [12, 12],\n        to: { rotate: [0, 360] },\n        duration: 0.9,\n        ease: [0.65, 0, 0.35, 1],\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "Route",
@@ -6024,6 +7774,37 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Search = /* @__PURE__ */ createIcon(\r\n  \"Search\",\r\n  [[\"circle\", { cx: \"11\", cy: \"11\", r: \"8\" }], [\"path\", { d: \"m21 21-4.34-4.34\" }]],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: \"all\",\r\n        to: { x: [0, 1.6, 0, -1.6, 0], y: [0, -1.6, -3.2, -1.6, 0] },\r\n        duration: 1,\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "SearchToggle",
+      "slug": "search-toggle",
+      "trigger": "state",
+      "mechanic": "swap",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "search",
+        "close",
+        "x",
+        "find",
+        "clear"
+      ],
+      "aliases": [
+        "SearchCloseToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "closed",
+          "open"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const SearchToggle = /* @__PURE__ */ createIcon(\n  \"SearchToggle\",\n  [\n    [\"path\", { d: \"m21 21-4.34-4.34\" }],\n    [\"circle\", { cx: \"11\", cy: \"11\", r: \"8\" }],\n    [\"path\", { d: \"M18 6 6 18\" }],\n    [\"path\", { d: \"m6 6 12 12\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [0, 1], origin: [12, 12], to: { scale: 0.4, opacity: 0, rotate: 45 } },\n      {\n        nodes: [2],\n        from: { pathLength: 0, opacity: 0 },\n        to: { pathLength: 1, opacity: 1 },\n        delay: 0.06,\n      },\n      {\n        nodes: [3],\n        from: { pathLength: 0, opacity: 0 },\n        to: { pathLength: 1, opacity: 1 },\n        delay: 0.12,\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "Send",
@@ -6385,6 +8166,38 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Shuffle = /* @__PURE__ */ createIcon(\r\n  \"Shuffle\",\r\n  [\r\n    [\"path\", { d: \"M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22\" }],\r\n    [\"path\", { d: \"m18 2 4 4-4 4\" }],\r\n    [\"path\", { d: \"M2 6h1.972a4 4 0 0 1 3.6 2.2\" }],\r\n    [\"path\", { d: \"M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45\" }],\r\n    [\"path\", { d: \"m18 14 4 4-4 4\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      { nodes: [1], to: { x: [0, -0.528, 2.4, -0.672, 0.24, 0] }, duration: 0.5 },\r\n      { nodes: [4], to: { x: [0, -0.528, 2.4, -0.672, 0.24, 0] }, duration: 0.5, delay: 0.1 },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "SidebarToggle",
+      "slug": "sidebar-toggle",
+      "trigger": "state",
+      "mechanic": "flip",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "sidebar",
+        "panel",
+        "collapse",
+        "expand",
+        "drawer",
+        "layout"
+      ],
+      "aliases": [
+        "PanelToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "collapsed",
+          "expanded"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const SidebarToggle = /* @__PURE__ */ createIcon(\n  \"SidebarToggle\",\n  [\n    [\"rect\", { width: \"18\", height: \"18\", x: \"3\", y: \"3\", rx: \"2\" }],\n    [\"path\", { d: \"M9 3v18\" }],\n    [\"path\", { d: \"m14 9 3 3-3 3\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [1], to: { x: 2 } },\n      { nodes: [2], origin: [15, 12], to: { rotate: 180, x: 1 } },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "Signal",
       "slug": "signal",
       "trigger": "hover",
@@ -6553,6 +8366,33 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Smile = /* @__PURE__ */ createIcon(\r\n  \"Smile\",\r\n  [\r\n    [\"circle\", { cx: \"12\", cy: \"12\", r: \"10\" }],\r\n    [\"path\", { d: \"M15 10V9\" }],\r\n    [\"path\", { d: \"M9 10V9\" }],\r\n    [\"path\", { d: \"M16.472 15a6 6 0 01-8.943 0\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [3],\r\n        origin: [12, 15],\r\n        to: { scale: [1, 0.941, 1.27, 0.924, 1.027, 1] },\r\n        duration: 0.5,\r\n      },\r\n      {\r\n        nodes: [1, 2],\r\n        origin: [12, 9.5],\r\n        to: { scaleY: [1, 0.05, 1.1, 1] },\r\n        duration: 0.4,\r\n        times: [0, 0.4, 0.75, 1],\r\n        delay: 0.1,\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "SmilePlus",
+      "slug": "smile-plus",
+      "trigger": "hover",
+      "mechanic": "pop",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "add reaction",
+        "emoji",
+        "smile",
+        "react",
+        "plus"
+      ],
+      "aliases": [
+        "AddReaction"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const SmilePlus = /* @__PURE__ */ createIcon(\n  \"SmilePlus\",\n  [\n    [\"path\", { d: \"M13.267 2.08a10 10 0 108.653 8.653\" }],\n    [\"path\", { d: \"M15 10V9\" }],\n    [\"path\", { d: \"M16 5h6\" }],\n    [\"path\", { d: \"M16.472 15a6 6 0 01-8.943 0\" }],\n    [\"path\", { d: \"M19 2v6\" }],\n    [\"path\", { d: \"M9 10V9\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: [0, 1, 3, 5],\n        origin: [11, 21],\n        to: { rotate: [0, -6, 4, -2, 0] },\n        duration: 0.6,\n      },\n      {\n        nodes: [2, 4],\n        origin: [19, 5],\n        to: { scale: [1, 0, 1.4, 0.9, 1], rotate: [0, 0, 90, 90, 90] },\n        duration: 0.55,\n        delay: 0.08,\n        times: [0, 0.15, 0.5, 0.75, 1],\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "Snowflake",
       "slug": "snowflake",
       "trigger": "hover",
@@ -6599,6 +8439,34 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Soup = /* @__PURE__ */ createIcon(\r\n  \"Soup\",\r\n  [\r\n    [\"path\", { d: \"M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z\" }],\r\n    [\"path\", { d: \"M7 21h10\" }],\r\n    [\"path\", { d: \"M19.5 12 22 6\" }],\r\n    [\"path\", { d: \"M6.25 3c.27.1.8.53.75 1.36-.06.83-.93 1.2-1 2.02-.05.78.34 1.24.74 1.62\" }],\r\n    [\r\n      \"path\",\r\n      { d: \"M11.25 3c.27.1.8.53.74 1.36-.05.83-.93 1.2-.98 2.02-.06.78.33 1.24.72 1.62\" },\r\n    ],\r\n    [\r\n      \"path\",\r\n      { d: \"M16.25 3c.27.1.8.53.75 1.36-.06.83-.93 1.2-1 2.02-.05.78.34 1.24.73 1.62\" },\r\n    ],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [3],\r\n        to: { y: [0, -2.1, 1.35, 0], opacity: [1, 0, 0, 1] },\r\n        duration: 0.85,\r\n        times: [0, 0.45, 0.5, 1],\r\n        delay: 0,\r\n      },\r\n      {\r\n        nodes: [4],\r\n        to: { y: [0, -2.1, 1.35, 0], opacity: [1, 0, 0, 1] },\r\n        duration: 0.85,\r\n        times: [0, 0.45, 0.5, 1],\r\n        delay: 0.12,\r\n      },\r\n      {\r\n        nodes: [5],\r\n        to: { y: [0, -2.1, 1.35, 0], opacity: [1, 0, 0, 1] },\r\n        duration: 0.85,\r\n        times: [0, 0.45, 0.5, 1],\r\n        delay: 0.24,\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "Sparkle",
+      "slug": "sparkle",
+      "trigger": "hover",
+      "mechanic": "twinkle",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "sparkle",
+        "shine",
+        "magic",
+        "new",
+        "ai",
+        "twinkle"
+      ],
+      "aliases": [
+        "Twinkle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const Sparkle = /* @__PURE__ */ createIcon(\n  \"Sparkle\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\",\n      },\n    ],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      {\n        nodes: \"all\",\n        origin: [12, 12],\n        to: { scale: [1, 0.6, 1.22, 0.94, 1], rotate: [0, -10, 90, 90, 90] },\n        duration: 0.75,\n        times: [0, 0.2, 0.55, 0.8, 1],\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "Sparkles",
@@ -6699,6 +8567,37 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const StarOff = /* @__PURE__ */ createIcon(\r\n  \"StarOff\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"m10.344 4.688 1.181-2.393a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.237 3.152\",\r\n      },\r\n    ],\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"m17.945 17.945.43 2.505a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a8 8 0 0 0 .4-.099\",\r\n      },\r\n    ],\r\n    [\"path\", { d: \"m2 2 20 20\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [2],\r\n        to: { pathLength: [0, 1], opacity: [0, 1] },\r\n        duration: 0.45,\r\n        ease: [0.65, 0, 0.35, 1],\r\n        values: { opacity: { duration: 0.1, ease: \"linear\" } },\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "StarToggle",
+      "slug": "star-toggle",
+      "trigger": "state",
+      "mechanic": "fill",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "star",
+        "favorite",
+        "rate",
+        "bookmark",
+        "filled"
+      ],
+      "aliases": [
+        "FavoriteStarToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "off",
+          "on"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const StarToggle = /* @__PURE__ */ createIcon(\n  \"StarToggle\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\",\n      },\n    ],\n    [\n      \"path\",\n      {\n        d: \"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\",\n        fill: \"currentColor\",\n      },\n    ],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      {\n        nodes: [0],\n        origin: [12, 12.5],\n        to: { scale: [1, 0.86, 1.08, 1] },\n        duration: 0.42,\n        times: [0, 0.3, 0.7, 1],\n      },\n      {\n        nodes: [1],\n        origin: [12, 12.5],\n        from: { scale: 0, opacity: 0 },\n        to: { scale: 1, opacity: 1 },\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "Stethoscope",
@@ -7090,6 +8989,39 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const TestTube = /* @__PURE__ */ createIcon(\r\n  \"TestTube\",\r\n  [\r\n    [\"path\", { d: \"M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5c-1.4 0-2.5-1.1-2.5-2.5V2\" }],\r\n    [\"path\", { d: \"M8.5 2h7\" }],\r\n    [\"path\", { d: \"M14.5 16h-5\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: \"all\",\r\n        origin: [12, 2],\r\n        to: { rotate: [0, -9, 7.8, -5.4, 2.7, -0.9, 0] },\r\n        duration: 0.7,\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "ThemeToggle",
+      "slug": "theme-toggle",
+      "trigger": "state",
+      "mechanic": "eclipse",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "theme",
+        "dark mode",
+        "light mode",
+        "sun",
+        "moon",
+        "appearance"
+      ],
+      "aliases": [
+        "DarkModeToggle",
+        "SunMoonToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "light",
+          "dark"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const ThemeToggle = /* @__PURE__ */ createIcon(\n  \"ThemeToggle\",\n  [\n    [\"circle\", { cx: \"12\", cy: \"12\", r: \"4\" }],\n    [\"path\", { d: \"M12 2v2\" }],\n    [\"path\", { d: \"M12 20v2\" }],\n    [\"path\", { d: \"m4.93 4.93 1.41 1.41\" }],\n    [\"path\", { d: \"m17.66 17.66 1.41 1.41\" }],\n    [\"path\", { d: \"M2 12h2\" }],\n    [\"path\", { d: \"M20 12h2\" }],\n    [\"path\", { d: \"m6.34 17.66-1.41 1.41\" }],\n    [\"path\", { d: \"m19.07 4.93-1.41 1.41\" }],\n    [\n      \"path\",\n      {\n        d: \"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\",\n      },\n    ],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      {\n        nodes: [1, 2, 3, 4, 5, 6, 7, 8],\n        origin: [12, 12],\n        to: { scale: 0.3, opacity: 0, rotate: 45 },\n      },\n      { nodes: [0], origin: [12, 12], to: { scale: 0.5, opacity: 0 } },\n      {\n        nodes: [9],\n        origin: [12, 12],\n        from: { opacity: 0, rotate: -90, scale: 0.5 },\n        to: { opacity: 1, rotate: 0, scale: 1 },\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "Thermometer",
       "slug": "thermometer",
       "trigger": "hover",
@@ -7208,6 +9140,37 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const ThumbsUp = /* @__PURE__ */ createIcon(\r\n  \"ThumbsUp\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z\",\r\n      },\r\n    ],\r\n    [\"path\", { d: \"M7 10v12\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: \"all\",\r\n        origin: [7, 21],\r\n        to: { rotate: [0, 3.3, -15, 4.2, -1.5, 0], y: [0, 0.528, -2.4, 0.672, -0.24, 0] },\r\n        duration: 0.6,\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "ThumbsUpToggle",
+      "slug": "thumbs-up-toggle",
+      "trigger": "state",
+      "mechanic": "fill",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "thumbs up",
+        "like",
+        "approve",
+        "upvote",
+        "filled"
+      ],
+      "aliases": [
+        "LikeThumbToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "off",
+          "on"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const ThumbsUpToggle = /* @__PURE__ */ createIcon(\n  \"ThumbsUpToggle\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z\",\n      },\n    ],\n    [\"path\", { d: \"M7 10v12\" }],\n    [\n      \"path\",\n      {\n        d: \"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z\",\n        fill: \"currentColor\",\n      },\n    ],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      {\n        nodes: [0, 1, 2],\n        origin: [7, 22],\n        to: { rotate: [0, -12, 4, 0] },\n        duration: 0.45,\n        times: [0, 0.35, 0.7, 1],\n      },\n      {\n        nodes: [2],\n        origin: [12, 13],\n        from: { scale: 0, opacity: 0 },\n        to: { scale: 1, opacity: 1 },\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "Ticket",
@@ -7629,6 +9592,34 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const User = /* @__PURE__ */ createIcon(\r\n  \"User\",\r\n  [\r\n    [\"path\", { d: \"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" }],\r\n    [\"circle\", { cx: \"12\", cy: \"7\", r: \"4\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      { nodes: [1], to: { y: [0, 0.352, -1.6, 0.448, -0.16, 0] }, duration: 0.5 },\r\n      { nodes: [0], to: { y: [0, 0.176, -0.8, 0.224, -0.08, 0] }, duration: 0.5, delay: 0.05 },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "UserCheck",
+      "slug": "user-check",
+      "trigger": "hover",
+      "mechanic": "tick",
+      "category": "Reactions",
+      "categories": [
+        "Reactions"
+      ],
+      "tags": [
+        "user",
+        "verified",
+        "approved",
+        "followed",
+        "member",
+        "check"
+      ],
+      "aliases": [
+        "Verified"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": false,
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const UserCheck = /* @__PURE__ */ createIcon(\n  \"UserCheck\",\n  [\n    [\"path\", { d: \"m16 11 2 2 4-4\" }],\n    [\"path\", { d: \"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" }],\n    [\"circle\", { cx: \"9\", cy: \"7\", r: \"4\" }],\n  ],\n  {\n    mode: \"once\",\n    parts: [\n      { nodes: [1, 2], origin: [9, 21], to: { y: [0, -1, 0] }, duration: 0.45 },\n      {\n        nodes: [0],\n        to: { pathLength: [0, 1], opacity: [0, 1] },\n        duration: 0.35,\n        delay: 0.1,\n        ease: [0.65, 0, 0.35, 1],\n        values: { opacity: { duration: 0.1, ease: \"linear\" } },\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "UserMinus",
       "slug": "user-minus",
       "trigger": "hover",
@@ -7821,6 +9812,70 @@
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const VideoOff = /* @__PURE__ */ createIcon(\r\n  \"VideoOff\",\r\n  [\r\n    [\"path\", { d: \"M10.66 6H14a2 2 0 0 1 2 2v2.5l5.248-3.062A.5.5 0 0 1 22 7.87v8.196\" }],\r\n    [\"path\", { d: \"M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2\" }],\r\n    [\"path\", { d: \"m2 2 20 20\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [2],\r\n        to: { pathLength: [0, 1], opacity: [0, 1] },\r\n        duration: 0.45,\r\n        ease: [0.65, 0, 0.35, 1],\r\n        values: { opacity: { duration: 0.1, ease: \"linear\" } },\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
     },
     {
+      "name": "VideoToggle",
+      "slug": "video-toggle",
+      "trigger": "state",
+      "mechanic": "strike",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "video",
+        "camera",
+        "call",
+        "meeting",
+        "mute",
+        "turn off"
+      ],
+      "aliases": [
+        "CameraVideoToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "on",
+          "off"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const VideoToggle = /* @__PURE__ */ createIcon(\n  \"VideoToggle\",\n  [\n    [\n      \"path\",\n      { d: \"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5\" },\n    ],\n    [\"rect\", { x: \"2\", y: \"6\", width: \"14\", height: \"12\", rx: \"2\" }],\n    [\"path\", { d: \"m2 2 20 20\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [0, 1], origin: [12, 12], to: { scale: 0.92 } },\n      {\n        nodes: [2],\n        from: { pathLength: 0, opacity: 0 },\n        to: { pathLength: 1, opacity: 1 },\n        delay: 0.04,\n      },\n    ],\n  }\n);\n"
+    },
+    {
+      "name": "ViewToggle",
+      "slug": "view-toggle",
+      "trigger": "state",
+      "mechanic": "swap",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "list",
+        "grid",
+        "view",
+        "layout",
+        "gallery"
+      ],
+      "aliases": [
+        "ListGridToggle",
+        "LayoutToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "list",
+          "grid"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const ViewToggle = /* @__PURE__ */ createIcon(\n  \"ViewToggle\",\n  [\n    [\"path\", { d: \"M3 5h.01\" }],\n    [\"path\", { d: \"M3 12h.01\" }],\n    [\"path\", { d: \"M3 19h.01\" }],\n    [\"path\", { d: \"M8 5h13\" }],\n    [\"path\", { d: \"M8 12h13\" }],\n    [\"path\", { d: \"M8 19h13\" }],\n    [\"rect\", { width: \"7\", height: \"7\", x: \"3\", y: \"3\", rx: \"1\" }],\n    [\"rect\", { width: \"7\", height: \"7\", x: \"14\", y: \"3\", rx: \"1\" }],\n    [\"rect\", { width: \"7\", height: \"7\", x: \"14\", y: \"14\", rx: \"1\" }],\n    [\"rect\", { width: \"7\", height: \"7\", x: \"3\", y: \"14\", rx: \"1\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [0, 1, 2, 3, 4, 5], origin: [12, 12], to: { scale: 0.5, opacity: 0 } },\n      {\n        nodes: [6, 7, 8, 9],\n        origin: [12, 12],\n        from: { scale: 0.5, opacity: 0 },\n        to: { scale: 1, opacity: 1 },\n      },\n    ],\n  }\n);\n"
+    },
+    {
       "name": "Voicemail",
       "slug": "voicemail",
       "trigger": "hover",
@@ -7894,6 +9949,38 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const Volume2 = /* @__PURE__ */ createIcon(\r\n  \"Volume2\",\r\n  [\r\n    [\r\n      \"path\",\r\n      {\r\n        d: \"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\",\r\n      },\r\n    ],\r\n    [\"path\", { d: \"M16 9a5 5 0 0 1 0 6\" }],\r\n    [\"path\", { d: \"M19.364 18.364a9 9 0 0 0 0-12.728\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [0],\r\n        origin: [6, 12],\r\n        to: { scale: [1, 0.95, 1.144, 0.964, 1.014, 1] },\r\n        duration: 0.6,\r\n      },\r\n      {\r\n        nodes: [1],\r\n        to: { opacity: [1, 0.1, 1], x: [0, -0.352, 1.6, -0.448, 0.16, 0] },\r\n        duration: 0.5,\r\n        delay: 0.05,\r\n      },\r\n      {\r\n        nodes: [2],\r\n        to: { opacity: [1, 0.1, 1], x: [0, -0.352, 1.6, -0.448, 0.16, 0] },\r\n        duration: 0.5,\r\n        delay: 0.15,\r\n      },\r\n    ],\r\n  },\r\n  { kind: \"steps\", nodes: [1, 2] }\r\n);\r\n"
+    },
+    {
+      "name": "VolumeToggle",
+      "slug": "volume-toggle",
+      "trigger": "state",
+      "mechanic": "mute",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "volume",
+        "mute",
+        "unmute",
+        "sound",
+        "speaker",
+        "audio"
+      ],
+      "aliases": [
+        "MuteToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "on",
+          "muted"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const VolumeToggle = /* @__PURE__ */ createIcon(\n  \"VolumeToggle\",\n  [\n    [\n      \"path\",\n      {\n        d: \"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\",\n      },\n    ],\n    [\"path\", { d: \"M16 9a5 5 0 0 1 0 6\" }],\n    [\"path\", { d: \"M19.364 18.364a9 9 0 0 0 0-12.728\" }],\n    [\"line\", { x1: \"22\", x2: \"16\", y1: \"9\", y2: \"15\" }],\n    [\"line\", { x1: \"16\", x2: \"22\", y1: \"9\", y2: \"15\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [1, 2], origin: [11, 12], to: { scale: 0.5, opacity: 0 } },\n      {\n        nodes: [3],\n        from: { pathLength: 0, opacity: 0 },\n        to: { pathLength: 1, opacity: 1 },\n        delay: 0.06,\n      },\n      {\n        nodes: [4],\n        from: { pathLength: 0, opacity: 0 },\n        to: { pathLength: 1, opacity: 1 },\n        delay: 0.12,\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "VolumeX",
@@ -8122,6 +10209,38 @@
       },
       "needsHelper": true,
       "source": "\"use client\";\r\n\r\nimport { createIcon } from \"../core/createIcon\";\r\n\r\nexport const WifiOff = /* @__PURE__ */ createIcon(\r\n  \"WifiOff\",\r\n  [\r\n    [\"path\", { d: \"M12 20h.01\" }],\r\n    [\"path\", { d: \"M8.5 16.429a5 5 0 0 1 7 0\" }],\r\n    [\"path\", { d: \"M5 12.859a10 10 0 0 1 5.17-2.69\" }],\r\n    [\"path\", { d: \"M19 12.859a10 10 0 0 0-2.007-1.523\" }],\r\n    [\"path\", { d: \"M2 8.82a15 15 0 0 1 4.177-2.643\" }],\r\n    [\"path\", { d: \"M22 8.82a15 15 0 0 0-11.288-3.764\" }],\r\n    [\"path\", { d: \"m2 2 20 20\" }],\r\n  ],\r\n  {\r\n    mode: \"once\",\r\n    parts: [\r\n      {\r\n        nodes: [6],\r\n        to: { pathLength: [0, 1], opacity: [0, 1] },\r\n        duration: 0.45,\r\n        ease: [0.65, 0, 0.35, 1],\r\n        values: { opacity: { duration: 0.1, ease: \"linear\" } },\r\n      },\r\n    ],\r\n  }\r\n);\r\n"
+    },
+    {
+      "name": "WifiToggle",
+      "slug": "wifi-toggle",
+      "trigger": "state",
+      "mechanic": "strike",
+      "category": "Toggles",
+      "categories": [
+        "Toggles"
+      ],
+      "tags": [
+        "wifi",
+        "wireless",
+        "offline",
+        "online",
+        "network",
+        "connection"
+      ],
+      "aliases": [
+        "ConnectionToggle"
+      ],
+      "deprecated": false,
+      "capabilities": {
+        "stateful": true,
+        "states": [
+          "online",
+          "offline"
+        ],
+        "controllable": true
+      },
+      "needsHelper": true,
+      "source": "\"use client\";\n\nimport { createIcon } from \"../core/createIcon\";\n\nexport const WifiToggle = /* @__PURE__ */ createIcon(\n  \"WifiToggle\",\n  [\n    [\"path\", { d: \"M12 20h.01\" }],\n    [\"path\", { d: \"M8.5 16.429a5 5 0 0 1 7 0\" }],\n    [\"path\", { d: \"M5 12.859a10 10 0 0 1 14 0\" }],\n    [\"path\", { d: \"M2 8.82a15 15 0 0 1 20 0\" }],\n    [\"path\", { d: \"m2 2 20 20\" }],\n  ],\n  {\n    mode: \"hold\",\n    toggle: true,\n    parts: [\n      { nodes: [2, 3], origin: [12, 20], to: { scale: 0.92, opacity: 0.35 } },\n      {\n        nodes: [4],\n        from: { pathLength: 0, opacity: 0 },\n        to: { pathLength: 1, opacity: 1 },\n        delay: 0.04,\n      },\n    ],\n  }\n);\n"
     },
     {
       "name": "Wind",

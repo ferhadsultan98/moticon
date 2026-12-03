@@ -74,6 +74,7 @@ export function Playground() {
   }
 
   const props = [
+    Icon.motion.toggle && !loop ? "animate={isOn}" : null,
     `size={${size}}`,
     `strokeWidth={${strokeWidth}}`,
     color ? `color="${color}"` : null,
@@ -343,7 +344,7 @@ export function Playground() {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={`/3d/${featured}.webp`} alt="" width={40} height={40} className="h-10 w-10" />
                   ) : (
-                    <FeaturedIcon size={26} strokeWidth={1.75} />
+                    <FeaturedIcon size={26} strokeWidth={1.75} trigger="auto" />
                   )}
                 </span>
                 <span className="w-full truncate text-center text-xs text-muted">{featured}</span>

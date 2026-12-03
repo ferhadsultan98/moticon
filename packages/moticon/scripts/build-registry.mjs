@@ -84,7 +84,7 @@ export interface MoticonIconCapabilities {
 
 export interface MoticonIconMeta {
   name: string;
-  trigger: "hover" | "tap";
+  trigger: "hover" | "tap" | "state";
   mechanic: string;
   duration: number | null;
   ease: string | null;

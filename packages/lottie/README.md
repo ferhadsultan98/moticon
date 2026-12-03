@@ -23,7 +23,7 @@ Most icons play once and return to rest. They have one marker:
 | --- | --- | --- |
 | `play` | the whole animation | on tap, or when something happens |
 
-A few icons hold a pose while they are pressed or active (an arrow leans forward, a toggle slides). They have two markers:
+Some icons hold a pose while they are pressed or active (an arrow leans forward), and the toggle icons (`MenuToggle`, `PlayToggle`, `ThemeToggle` and the rest) switch to a second state. They have two markers:
 
 | marker | use |
 | --- | --- |

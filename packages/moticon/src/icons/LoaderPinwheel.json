@@ -1,0 +1,25 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "loader",
+    "loading",
+    "pinwheel",
+    "spinner",
+    "wait"
+  ],
+  "categories": [
+    "Loaders"
+  ],
+  "aliases": [],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "spin",
+    "duration": 1,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

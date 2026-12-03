@@ -99,5 +99,125 @@
   "Search": {
     "stateful": true,
     "states": ["idle", "searching"]
+  },
+  "MenuToggle": {
+    "stateful": true,
+    "states": ["closed", "open"]
+  },
+  "PlayToggle": {
+    "stateful": true,
+    "states": ["paused", "playing"]
+  },
+  "EyeToggle": {
+    "stateful": true,
+    "states": ["visible", "hidden"]
+  },
+  "VolumeToggle": {
+    "stateful": true,
+    "states": ["on", "muted"]
+  },
+  "MicToggle": {
+    "stateful": true,
+    "states": ["on", "muted"]
+  },
+  "BellToggle": {
+    "stateful": true,
+    "states": ["on", "muted"]
+  },
+  "ThemeToggle": {
+    "stateful": true,
+    "states": ["light", "dark"]
+  },
+  "LockToggle": {
+    "stateful": true,
+    "states": ["locked", "unlocked"]
+  },
+  "CopyToggle": {
+    "stateful": true,
+    "states": ["idle", "copied"]
+  },
+  "HeartToggle": {
+    "stateful": true,
+    "states": ["off", "on"]
+  },
+  "StarToggle": {
+    "stateful": true,
+    "states": ["off", "on"]
+  },
+  "BookmarkToggle": {
+    "stateful": true,
+    "states": ["off", "on"]
+  },
+  "PlusToggle": {
+    "stateful": true,
+    "states": ["closed", "open"]
+  },
+  "ChevronToggle": {
+    "stateful": true,
+    "states": ["collapsed", "expanded"]
+  },
+  "CheckboxToggle": {
+    "stateful": true,
+    "states": ["unchecked", "checked"]
+  },
+  "WifiToggle": {
+    "stateful": true,
+    "states": ["online", "offline"]
+  },
+  "VideoToggle": {
+    "stateful": true,
+    "states": ["on", "off"]
+  },
+  "CameraToggle": {
+    "stateful": true,
+    "states": ["on", "off"]
+  },
+  "PinToggle": {
+    "stateful": true,
+    "states": ["pinned", "unpinned"]
+  },
+  "CloudToggle": {
+    "stateful": true,
+    "states": ["online", "offline"]
+  },
+  "LightbulbToggle": {
+    "stateful": true,
+    "states": ["off", "on"]
+  },
+  "ThumbsUpToggle": {
+    "stateful": true,
+    "states": ["off", "on"]
+  },
+  "SidebarToggle": {
+    "stateful": true,
+    "states": ["collapsed", "expanded"]
+  },
+  "FullscreenToggle": {
+    "stateful": true,
+    "states": ["normal", "fullscreen"]
+  },
+  "FolderToggle": {
+    "stateful": true,
+    "states": ["closed", "open"]
+  },
+  "CircleCheckToggle": {
+    "stateful": true,
+    "states": ["unchecked", "checked"]
+  },
+  "PlusMinusToggle": {
+    "stateful": true,
+    "states": ["collapsed", "expanded"]
+  },
+  "SearchToggle": {
+    "stateful": true,
+    "states": ["closed", "open"]
+  },
+  "ViewToggle": {
+    "stateful": true,
+    "states": ["list", "grid"]
+  },
+  "LinkToggle": {
+    "stateful": true,
+    "states": ["linked", "unlinked"]
   }
 }

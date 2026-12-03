@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "upload",
+    "hard drive",
+    "storage",
+    "disk",
+    "backup",
+    "export"
+  ],
+  "categories": [
+    "Loaders"
+  ],
+  "aliases": [
+    "UploadFromDisk"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "lift",
+    "duration": 1,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

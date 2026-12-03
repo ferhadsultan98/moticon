@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "crown",
+    "winner",
+    "king",
+    "premium",
+    "vip",
+    "best"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "Winner"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "crown",
+    "duration": 0.8,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

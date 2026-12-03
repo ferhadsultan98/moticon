@@ -36,8 +36,10 @@ const RELEASES: Release[] = [
       {
         kind: "New",
         items: [
-          { title: "A 3D set in @moticon/react/3d", text: "All 343 icons as lit 3D shapes that keep their motion and turn toward the pointer, imported like the flat ones.", href: "/docs#3d" },
-          { title: "15 new icons", text: "Balloon, Bike, Bomb, Candle, Drum, Dumbbell, Guitar, Kite, Magnet, Metronome, Plane, Ship, Swing, Trumpet and Windmill. 343 in total.", href: "/icons" },
+          { title: "A 3D set in @moticon/react/3d", text: "All 415 icons as lit 3D shapes that keep their motion and turn toward the pointer, imported like the flat ones.", href: "/docs#3d" },
+          { title: "Toggle icons", text: "30 icons that switch between two states from your own state: menu and close, play and pause, mute, theme, sidebar, fullscreen, list and grid, like, save and more.", href: "/docs#toggles" },
+          { title: "Loaders and reactions", text: "17 loaders that loop without a seam (spinners, typing dots, an equalizer, a radar, sync and transfer arrows) and 25 reactions: likes, confetti, a notification badge, faces, a crown, read receipts and more.", href: "/docs#loaders" },
+          { title: "87 new icons", text: "The toggles, loaders and reactions, plus Balloon, Bike, Bomb, Candle, Drum, Dumbbell, Guitar, Kite, Magnet, Metronome, Plane, Ship, Swing, Trumpet and Windmill. 415 in total.", href: "/icons" },
           { title: "Lottie files for mobile", text: "@moticon/lottie has every icon as a Lottie animation with the same motion, for iOS, Android, Flutter and React Native, and each icon page has a Lottie download.", href: "/docs#lottie" },
           { title: "PNG and GLB export", text: "render3DImage and export3DModel turn any 3D icon into a transparent PNG or a glTF model.", href: "/docs#3d-export" },
           { title: "A page for every 3D icon", text: "Color, speed, background and timeline, with PNG and GLB downloads.", href: "/3d/Bell" },

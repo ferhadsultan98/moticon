@@ -1,7 +1,7 @@
 {
   "name": "@moticon/react",
   "version": "0.2.0",
-  "description": "343 animated React icons whose motion models how each object really moves, played from the button or link they sit in, plus the same set in 3D. Typed, tree-shakeable, Next.js App Router ready, respects prefers-reduced-motion. Built on Motion and three.js.",
+  "description": "415 animated React icons whose motion models how each object really moves, played from the button or link they sit in, plus the same set in 3D. Typed, tree-shakeable, Next.js App Router ready, respects prefers-reduced-motion. Built on Motion and three.js.",
   "author": {
     "name": "Farhad Sultanov",
     "url": "https://www.linkedin.com/in/farhadsultan/"
@@ -111,7 +111,7 @@
   },
   "size-limit": [
     {
-      "name": "full bundle (all 343 icons)",
+      "name": "full bundle (all 415 icons)",
       "path": "dist/index.js",
       "limit": "600 kB",
       "ignore": [

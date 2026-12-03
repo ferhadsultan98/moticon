@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "rotate",
+    "undo",
+    "reset",
+    "back",
+    "counterclockwise",
+    "restore"
+  ],
+  "categories": [
+    "Loaders"
+  ],
+  "aliases": [
+    "Undo2"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "spin",
+    "duration": 0.9,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

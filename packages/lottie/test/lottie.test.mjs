@@ -70,15 +70,18 @@ test("every file is a well-formed 24x24 Lottie with markers and a color slot", (
 test("frame 0 shows the icon at rest and the motion ends at rest", () => {
   for (const entry of index.icons) {
     const anim = load(entry.name);
+    const icon = icons[entry.name];
+    // Parts with their own resting values (a toggle's hidden second state) start hidden.
+    const hiddenAtRest = icon.motion.parts.some((p) => p.from);
     for (const item of walk(anim.layers[0].shapes)) {
-      if (item.ty === "tm" && item.e.a === 1) {
-        assert.deepEqual(item.e.k[0].s, [100], `${entry.name}: drawn at frame 0`);
-      }
-      if (item.ty === "tr" && item.o.a === 1) {
-        assert.deepEqual(item.o.k[0].s, [100], `${entry.name}: visible at frame 0`);
-      }
-      if (item.ty === "tr" && item.s.a === 1) {
-        assert.deepEqual(item.s.k[0].s, [100, 100], `${entry.name}: full size at frame 0`);
+      const animated = [];
+      if (item.ty === "tm" && item.e.a === 1) animated.push(["trim", item.e, [100]]);
+      if (item.ty === "tr" && item.o.a === 1) animated.push(["opacity", item.o, [100]]);
+      if (item.ty === "tr" && item.s.a === 1) animated.push(["scale", item.s, [100, 100]]);
+      for (const [what, prop, full] of animated) {
+        const first = prop.k[0].s;
+        assert.deepEqual(prop.k[prop.k.length - 1].s, first, `${entry.name}: ${what} ends where it starts`);
+        if (!hiddenAtRest) assert.deepEqual(first, full, `${entry.name}: ${what} at rest on frame 0`);
       }
     }
   }

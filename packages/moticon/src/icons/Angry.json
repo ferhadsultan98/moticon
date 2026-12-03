@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "angry",
+    "mad",
+    "emoji",
+    "annoyed",
+    "reaction",
+    "face"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "EmojiAngry"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "fume",
+    "duration": 0.6,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

@@ -17,6 +17,9 @@ export const PALETTE: Record<string, { color: string; accent: string }> = {
   "Time & Calendar": { color: "#14b8a6", accent: "#ff7a1a" },
   "Charts & Data": { color: "#3b82f6", accent: "#18c37a" },
   Animals: { color: "#f97316", accent: "#c2410c" },
+  Toggles: { color: "#0ea5e9", accent: "#18c37a" },
+  Loaders: { color: "#6366f1", accent: "#22d3ee" },
+  Reactions: { color: "#ff4f8b", accent: "#ffb21f" },
   Miscellaneous: { color: "#a855f7", accent: "#7e22ce" },
 };
 

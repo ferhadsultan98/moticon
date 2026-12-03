@@ -49,6 +49,7 @@ export function Icon3DDetail({ name }: { name: string }) {
   if (!meta || !Flat) return null;
 
   const once = Flat.motion.mode === "once";
+  const toggle = Boolean(Flat.motion.toggle);
   const length = Math.round((motionLength(Flat.motion) / speed) * 1000);
   const label = meta.mechanic[0].toUpperCase() + meta.mechanic.slice(1);
   const accent = color === base.color ? base.accent : color;
@@ -78,7 +79,8 @@ export function Icon3DDetail({ name }: { name: string }) {
         <div>
           <h1 className="font-display text-4xl font-bold tracking-[-0.035em] sm:text-5xl">{name}</h1>
           <p className="mt-2 text-base text-muted">
-            {label} in 3D · {once ? "plays once and lands at rest" : "leans into a pose while active"}
+            {label} in 3D ·{" "}
+            {toggle ? "switches between two states" : once ? "plays once and lands at rest" : "leans into a pose while active"}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -142,7 +144,7 @@ export function Icon3DDetail({ name }: { name: string }) {
           <div className="grid grid-cols-3 gap-2">
             <Fact label="Motion" value={meta.mechanic} />
             <Fact label="Length" value={`${length} ms`} />
-            <Fact label="Plays" value={once ? "Once" : "Pose"} />
+            <Fact label="Plays" value={toggle ? "Toggle" : once ? "Once" : "Pose"} />
           </div>
 
           <div>

@@ -1,0 +1,27 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "cloud",
+    "upload",
+    "sync",
+    "backup",
+    "uploading"
+  ],
+  "categories": [
+    "Loaders"
+  ],
+  "aliases": [
+    "UploadCloud"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "lift",
+    "duration": 1,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

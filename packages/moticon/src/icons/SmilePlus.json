@@ -1,0 +1,27 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "add reaction",
+    "emoji",
+    "smile",
+    "react",
+    "plus"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "AddReaction"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "pop",
+    "duration": 0.63,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

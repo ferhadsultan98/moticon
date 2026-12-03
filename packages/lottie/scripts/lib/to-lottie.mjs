@@ -347,6 +347,8 @@ export function iconToLottie(name, icon, { color = [0, 0, 0, 1], strokeWidth = 2
 
   let inEnd = Math.max(0, ...pending.map((p) => trackEnd(p.t)));
   if (mode === "hold") {
+    // The way back starts on a whole frame, where the "out" marker begins.
+    inEnd = Math.ceil(inEnd * FPS - 1e-6) / FPS;
     for (const p of pending) p.t = withSettle(p.t, p.rest, inEnd);
   }
   // Frame 0: every value at rest.

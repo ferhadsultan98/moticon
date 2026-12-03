@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "audio",
+    "waveform",
+    "voice",
+    "recording",
+    "sound",
+    "listening"
+  ],
+  "categories": [
+    "Loaders"
+  ],
+  "aliases": [
+    "Waveform"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "pulse",
+    "duration": 0.9,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

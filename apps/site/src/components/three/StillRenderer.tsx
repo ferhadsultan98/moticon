@@ -10,12 +10,18 @@ export function StillRenderer() {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function run() {
+  async function run(onlyMissing: boolean) {
     setRunning(true);
     setError(null);
     const { render3DImage, ...shapes } = await import("@moticon/react/3d");
     let count = 0;
     for (const meta of iconMeta) {
+      // New icons only: leave the images that already exist untouched.
+      if (onlyMissing && (await fetch(`/3d/${meta.name}.webp`, { method: "HEAD" })).ok) {
+        count++;
+        setDone(count);
+        continue;
+      }
       const Shape = (shapes as unknown as Record<string, Parameters<typeof render3DImage>[0]>)[meta.name];
       // Each 3D icon's own colors, at the camera distance the live shapes use.
       const dataUrl = Shape ? render3DImage(Shape, { size: STILL_SIZE, type: "image/webp", quality: 0.9 }) : null;
@@ -44,9 +50,14 @@ export function StillRenderer() {
       <p className="mt-3 text-sm text-muted">
         Saves a {STILL_SIZE} px transparent WebP of every icon to public/3d. Development only.
       </p>
-      <button type="button" className="btn btn-primary mt-6" onClick={run} disabled={running}>
-        {running ? "Rendering…" : "Render all icons"}
-      </button>
+      <div className="mt-6 flex gap-2">
+        <button type="button" className="btn btn-primary" onClick={() => run(true)} disabled={running}>
+          {running ? "Rendering…" : "Render new icons"}
+        </button>
+        <button type="button" className="btn btn-secondary" onClick={() => run(false)} disabled={running}>
+          Render all icons
+        </button>
+      </div>
       <p id="render-status" className="num mt-4 text-sm">
         {done} / {iconMeta.length}
       </p>

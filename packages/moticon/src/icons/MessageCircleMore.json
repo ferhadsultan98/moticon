@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "message",
+    "typing",
+    "chat",
+    "dots",
+    "comment",
+    "reply"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "MessageTyping"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "type",
+    "duration": 0.69,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

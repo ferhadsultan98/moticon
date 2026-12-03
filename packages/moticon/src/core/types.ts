@@ -19,7 +19,7 @@ export interface MoticonIconProps
   color?: string;
   /** Stroke width in viewBox units. Default `2`. */
   strokeWidth?: number | string;
-  /** What plays the icon. Default `"auto"`. */
+  /** What plays the icon. Default `"auto"`, or `"none"` on toggle icons. */
   trigger?: MoticonTrigger;
   /**
    * Plays the icon while `true`, whatever the pointer does. Use it to tie the
@@ -121,4 +121,11 @@ export interface IconMotion {
    */
   mode: "once" | "hold";
   parts: readonly IconPart[];
+  /**
+   * A two-state icon (menu and close, play and pause). It shows your state
+   * instead of reacting to the pointer: it does not play on hover, focus or tap
+   * unless you pass a `trigger`, and `animate` switches it to its second state.
+   * Always a `"hold"` icon.
+   */
+  toggle?: boolean;
 }

@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 import { DOC_REDIRECTS } from "./src/lib/docs";
 
 const nextConfig: NextConfig = {
-  // @moticon/react's entry is a 343-icon barrel. Let Next rewrite
+  // @moticon/react's entry is a 415-icon barrel. Let Next rewrite
   // `import { Bell } from "@moticon/react"` to the deep path so a page that
   // uses two icons doesn't pull the whole set. `@/lib/icons` still does a
   // namespace import for the browser grid — that page genuinely needs all of

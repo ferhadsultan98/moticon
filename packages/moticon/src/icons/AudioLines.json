@@ -1,0 +1,29 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "audio",
+    "equalizer",
+    "sound",
+    "music",
+    "voice",
+    "playing",
+    "waveform"
+  ],
+  "categories": [
+    "Loaders"
+  ],
+  "aliases": [
+    "Equalizer"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "pulse",
+    "duration": 0.9,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

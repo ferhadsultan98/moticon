@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "care",
+    "support",
+    "donate",
+    "charity",
+    "love",
+    "hand"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "Care"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "offer",
+    "duration": 0.7,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "folder",
+    "sync",
+    "syncing",
+    "backup",
+    "update",
+    "files"
+  ],
+  "categories": [
+    "Loaders"
+  ],
+  "aliases": [
+    "SyncFolder"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "spin",
+    "duration": 0.8,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

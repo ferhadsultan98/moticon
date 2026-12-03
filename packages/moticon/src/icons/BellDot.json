@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "bell",
+    "notification",
+    "badge",
+    "unread",
+    "alert",
+    "new"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "NotificationBadge"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "ping",
+    "duration": 0.8,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

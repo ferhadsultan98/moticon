@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "plus",
+    "minus",
+    "expand",
+    "collapse",
+    "accordion",
+    "zoom"
+  ],
+  "categories": [
+    "Toggles"
+  ],
+  "aliases": [
+    "ExpandCollapseToggle"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "state",
+    "mechanic": "fold",
+    "duration": 0.35,
+    "ease": "cubic-bezier(0.42, 1.67, 0.21, 0.9)",
+    "stiffness": null
+  }
+}

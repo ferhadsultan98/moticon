@@ -29,7 +29,7 @@ export interface Moticon3DProps extends Omit<HTMLAttributes<HTMLDivElement>, "co
   accent?: string;
   /** Playback rate: `2` is twice as fast. Default `1`. */
   speed?: number;
-  /** What plays the icon, as on the flat icons. Default `"auto"`. */
+  /** What plays the icon, as on the flat icons. Default `"auto"`, or `"none"` on toggle icons. */
   trigger?: MoticonTrigger;
   /** Plays the icon (and holds a pose) while `true`. */
   animate?: boolean;
@@ -78,7 +78,7 @@ export function create3DIcon(icon: MoticonIcon, color: string, accent: string): 
       color: colorProp,
       accent: accentProp,
       speed = 1,
-      trigger = "auto",
+      trigger = icon.motion.toggle ? "none" : "auto",
       animate,
       playOnView,
       poster,

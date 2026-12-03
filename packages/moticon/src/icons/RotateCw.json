@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "rotate",
+    "refresh",
+    "reload",
+    "retry",
+    "redo",
+    "clockwise"
+  ],
+  "categories": [
+    "Loaders"
+  ],
+  "aliases": [
+    "Reload"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "spin",
+    "duration": 0.9,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

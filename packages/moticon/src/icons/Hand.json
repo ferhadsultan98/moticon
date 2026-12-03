@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "hand",
+    "wave",
+    "hello",
+    "hi",
+    "greeting",
+    "bye"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "Wave"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "wave",
+    "duration": 1,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

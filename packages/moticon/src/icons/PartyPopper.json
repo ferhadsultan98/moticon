@@ -1,0 +1,28 @@
+{
+  "$schema": "../icon.schema.json",
+  "contributors": [
+    "ferhadsultan"
+  ],
+  "tags": [
+    "party",
+    "celebrate",
+    "confetti",
+    "congratulations",
+    "success"
+  ],
+  "categories": [
+    "Reactions"
+  ],
+  "aliases": [
+    "Confetti",
+    "Celebrate"
+  ],
+  "deprecated": false,
+  "motion": {
+    "trigger": "hover",
+    "mechanic": "pop",
+    "duration": 0.75,
+    "ease": "easeInOut",
+    "stiffness": null
+  }
+}

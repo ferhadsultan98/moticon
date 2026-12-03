@@ -1,6 +1,6 @@
 # Moticon Motion Design Standard
 
-This document is the quality gate for every new or revised Moticon icon. All 343 public icons are written the same way: the icon's SVG nodes plus a list of motion parts, played by `createIcon` (`src/core/createIcon.tsx`). The same parts drive the 3D set in `@moticon/react/3d`, so a motion written once plays in both.
+This document is the quality gate for every new or revised Moticon icon. All 415 public icons are written the same way: the icon's SVG nodes plus a list of motion parts, played by `createIcon` (`src/core/createIcon.tsx`). The same parts drive the 3D set in `@moticon/react/3d`, so a motion written once plays in both.
 
 ## 1. Motion must explain the object
 

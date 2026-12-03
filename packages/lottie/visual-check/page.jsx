@@ -147,10 +147,11 @@ async function checkBatch(names, data) {
 window.runVisualCheck = async function (only = []) {
   const data = await (await fetch("lottie.json")).json();
   const names = Object.keys(data).filter((n) => Icons[n]?.motion && (!only.length || only.includes(n)));
-  // Pose icons get their own batch: releasing one nudges the shared frame loop.
+  // Each pose icon runs alone: releasing one icon shifts when Motion starts the
+  // others' way back, which would show up as a difference that isn't there.
   const pose = names.filter((n) => data[n].markers[0].cm === "in");
   const once = names.filter((n) => data[n].markers[0].cm !== "in");
-  const batches = [pose];
+  const batches = pose.map((n) => [n]);
   for (let i = 0; i < once.length; i += 12) batches.push(once.slice(i, i + 12));
   const results = [];
   for (const batch of batches) if (batch.length) results.push(...(await checkBatch(batch, data)));

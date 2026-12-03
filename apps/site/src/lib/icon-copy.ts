@@ -57,6 +57,9 @@ const CATEGORY_USES: Record<string, string[]> = {
   "Status & Alerts": ["toasts and banners", "form validation", "system status indicators"],
   "Time & Calendar": ["scheduling UI", "calendars and reminders", "timers and countdowns"],
   "Weather & Nature": ["weather widgets", "forecast screens", "outdoor and travel apps"],
+  "Toggles": ["menu, play and mute buttons", "settings switches", "like and save actions"],
+  "Loaders": ["loading and syncing states", "upload and download progress", "chat typing indicators"],
+  "Reactions": ["likes and reactions", "celebration and success moments", "chat and comments"],
 };
 
 export function recommendedUses(meta: IconMeta): string[] {
