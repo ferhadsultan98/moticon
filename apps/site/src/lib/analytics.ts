@@ -16,7 +16,8 @@ export type ConversionEvent =
   | "docs_cta"
   | "github_cta"
   | "npm_cta"
-  | "playground_cta";
+  | "playground_cta"
+  | "icon_lottie_downloaded";
 
 export function trackEvent(
   event: ConversionEvent,

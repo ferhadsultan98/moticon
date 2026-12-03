@@ -28,6 +28,13 @@ export const DOC_SECTIONS: DocSection[] = [
   { anchor: "3d-usage", title: "Using 3D icons" },
   { anchor: "3d-props", title: "3D icon props" },
   { anchor: "3d-export", title: "Export 3D icons as PNG and GLB" },
+  { anchor: "lottie-overview", title: "Lottie icons for mobile apps" },
+  { anchor: "lottie-markers", title: "Lottie markers and color" },
+  { anchor: "lottie-android", title: "Lottie icons on Android" },
+  { anchor: "lottie-ios", title: "Lottie icons on iOS" },
+  { anchor: "lottie-flutter", title: "Lottie icons in Flutter" },
+  { anchor: "lottie-react-native", title: "Lottie icons in React Native" },
+  { anchor: "lottie-web", title: "Lottie icons on the web" },
 ];
 
 /** Old per-page docs URLs and the section each one now redirects to. */

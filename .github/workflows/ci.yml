@@ -38,4 +38,5 @@ jobs:
 
       - run: npm run size
 
-      # No test suite exists yet. When one is added, run it here.
+      # The Lottie files: one per icon, well formed, with markers and the color slot.
+      - run: npm run test:lottie

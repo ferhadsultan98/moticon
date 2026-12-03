@@ -167,6 +167,18 @@ The same 343 icons as glossy, lit shapes with the same motion. Only code that
 imports from `@moticon/react/3d` loads three.js. `render3DImage` and
 `export3DModel` turn any of them into a transparent PNG or a GLB model.
 
+## Mobile (Lottie)
+
+```bash
+npm install @moticon/lottie
+```
+
+Every icon as a Lottie animation, made from the same motion, for iOS, Android,
+Flutter and React Native apps: `@moticon/lottie/Bell.json`. Frame 0 is the icon
+at rest, one-shot icons have a `play` marker, pose icons have `in` and `out`,
+and every stroke reads one `color` slot. Player setup for each platform is in
+[`packages/lottie/README.md`](packages/lottie/README.md).
+
 ## Next.js
 
 Icons are interactive Client Components. Add the client boundary to the leaf
@@ -293,6 +305,9 @@ packages/cli         The `moticon` CLI — copies component source into a
 
 packages/mcp         @moticon/mcp on npm. The MCP server above.
 
+packages/lottie      @moticon/lottie. Every icon converted to Lottie JSON
+                     from its motion parts (scripts/lib/to-lottie.mjs).
+
 apps/site            The showcase site — live at moticon-web.vercel.app.
                      Imports icons and metadata directly from @moticon/react.
                      Also generates the shadcn registry served at /r/*.
@@ -326,6 +341,8 @@ npm run build          # build the package, MCP server, CLI, then the site
 npm run build:pkg      # build only packages/moticon
 npm run build:cli      # build only packages/cli
 npm run build:mcp      # build only packages/mcp
+npm run build:lottie   # rebuild the Lottie files from packages/moticon/dist
+npm run test:lottie    # check every Lottie file
 npm run build:site     # build only apps/site
 
 npm run typecheck      # typecheck packages/moticon + packages/cli

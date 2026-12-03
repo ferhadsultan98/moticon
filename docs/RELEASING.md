@@ -221,6 +221,27 @@ yet. When it is ready, bootstrap it manually:
 
 After step 9 the CLI releases through OIDC like the others.
 
+### `@moticon/lottie` first publish
+
+`@moticon/lottie` is new and has never been on npm, so it goes through the same
+one-time manual bootstrap as the CLI above, with these differences:
+
+- name check: `npm view @moticon/lottie` (expect `E404`)
+- build and test from the repo root: `npm run build:packages && npm run test:lottie`
+- `cd packages/lottie && npm pack --dry-run` should list only `lottie/` (one
+  JSON per icon), `index.json`, `README.md`, `LICENSE` and `package.json`
+- publish with `npm publish --access public --ignore-scripts` (the files are
+  already built; the `prepublishOnly` hook would rebuild them)
+- then add the trusted publisher on npmjs.com, and uncomment
+  `publish_if_new "@moticon/lottie" "packages/lottie"` in `release.yml`
+
+From then on it is versioned with changesets and released with the others.
+Rebuild and release it whenever `@moticon/react` changes an icon's motion, and
+before that run `npm run check:visual --workspace=@moticon/lottie`: it plays
+every Lottie file next to its React icon in headless Chrome, frame by frame,
+and fails if any frame differs by more than 12% (needs Chrome or Edge; set
+`CHROME_PATH` if it isn't found).
+
 ---
 
 ## One-time maintainer setup (before the first automated release)

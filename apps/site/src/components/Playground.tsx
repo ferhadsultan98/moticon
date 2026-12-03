@@ -10,6 +10,7 @@ import { MotionTimeline } from "@/components/MotionTimeline";
 import { useAutoReplay } from "@/components/useAutoReplay";
 import { Icon3D, type Icon3DHandle } from "@/components/three/Icon3D";
 import { code3D, downloadGlb, downloadPng } from "@/components/three/download";
+import { downloadLottie } from "@/lib/lottie";
 import { useReplay3D } from "@/components/three/useReplay3D";
 import { colorsFor, PALETTE } from "@/lib/palette";
 
@@ -295,6 +296,16 @@ export function Playground() {
                   <Download size={13} /> {exporting ? "Exporting…" : "GLB"}
                 </button>
               </>
+            )}
+            {!is3d && (
+              <button
+                type="button"
+                onClick={() => downloadLottie(meta.name, { color, strokeWidth }).catch(() => {})}
+                title="Lottie JSON for iOS, Android, Flutter and React Native, in this color and stroke"
+                className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground"
+              >
+                <Download size={13} /> Lottie
+              </button>
             )}
             <button type="button" onClick={copyCode} className="flex items-center gap-1.5 text-xs text-muted hover:text-foreground">
               {copied ? <Check size={13} trigger="none" /> : <Copy size={13} />}

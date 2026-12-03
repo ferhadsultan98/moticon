@@ -32,6 +32,14 @@ npm install @moticon/react motion three
 import { Bell } from "@moticon/react/3d";
 <Bell size={120} />
 
+## Mobile and other platforms (Lottie)
+
+npm install @moticon/lottie
+
+Every icon as Lottie JSON (lottie/<Name>.json, 24x24, 60 fps) for iOS,
+Android, Flutter and React Native. Markers: "play" (once icons), "in" and
+"out" (pose icons). One color slot: "color".
+
 ## Links
 
 - Icon catalog: ${SITE_URL}/icons
@@ -40,6 +48,7 @@ import { Bell } from "@moticon/react/3d";
 - npm package: ${NPM_URL}
 - Source: ${REPO_URL}
 - MCP server (for coding agents): https://www.npmjs.com/package/@moticon/mcp
+- Lottie files: https://www.npmjs.com/package/@moticon/lottie
 
 ## Docs
 
@@ -49,7 +58,7 @@ ${DOC_SECTIONS.map((d) => `- ${d.title}: ${SITE_URL}/docs#${d.anchor}`).join("\n
 
 Every icon has a page at ${SITE_URL}/icons/<Name> (PascalCase, e.g.
 ${SITE_URL}/icons/Bell) with its metadata, animation spec, install snippet and
-related icons, and a 3D page at ${SITE_URL}/3d/<Name> with PNG and GLB
+related icons, a Lottie download, and a 3D page at ${SITE_URL}/3d/<Name> with PNG and GLB
 downloads.
 `;
 

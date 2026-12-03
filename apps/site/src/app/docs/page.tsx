@@ -137,6 +137,88 @@ const png = render3DImage(Bell, { size: 1024, color: "#ffb21f" });
 // A binary glTF model, ready to save as bell.glb
 const glb = await export3DModel(Bell, { color: "#ffb21f" });`;
 
+const lottieInstallCode = `npm install @moticon/lottie`;
+
+const lottieWebCode = `import { DotLottie } from "@lottiefiles/dotlottie-web";
+import bell from "@moticon/lottie/Bell.json";
+
+const icon = new DotLottie({
+  canvas: document.querySelector("#bell"),
+  data: bell,
+  autoplay: false,
+  loop: false,
+});
+
+icon.setColorSlot("color", [0.15, 0.39, 0.92, 1]);
+button.addEventListener("click", () => {
+  icon.setMarker("play");
+  icon.play();
+});`;
+
+const lottieAndroidCode = `// Bell.json in src/main/assets, player: com.lottiefiles:dotlottie-android
+val controller = remember { DotLottieController() }
+
+DotLottieAnimation(
+    source = DotLottieSource.Asset("Bell.json"),
+    autoplay = false,
+    loop = false,
+    controller = controller,
+    modifier = Modifier.size(24.dp),
+)
+
+// on tap
+controller.setMarker("play")
+controller.play()`;
+
+const lottieIosCode = `// Bell.json in the app bundle, package: github.com/LottieFiles/dotlottie-ios
+import DotLottie
+
+let bell = DotLottieAnimation(fileName: "Bell", config: AnimationConfig(autoplay: false, loop: false))
+
+bell.view().frame(width: 24, height: 24)
+
+// on tap
+bell.setMarker(marker: "play")
+bell.play()`;
+
+const lottieFlutterCode = `// flutter pub add dotlottie_flutter, and list the file under assets in pubspec.yaml
+DotLottieView(
+  source: 'assets/moticon/Bell.json',
+  sourceType: 'asset',
+  autoplay: false,
+  loop: false,
+  onViewCreated: (controller) => _bell = controller,
+)
+
+// on tap
+await _bell?.setMarker('play');
+await _bell?.play();`;
+
+const lottieRnCode = `// npm install @lottiefiles/dotlottie-react-native
+import { DotLottie, type Dotlottie } from "@lottiefiles/dotlottie-react-native";
+
+const bell = useRef<Dotlottie>(null);
+
+<DotLottie
+  ref={bell}
+  source={{ uri: "https://unpkg.com/@moticon/lottie/lottie/Bell.json" }}
+  autoplay={false}
+  loop={false}
+  style={{ width: 24, height: 24 }}
+/>
+
+// on press
+bell.current?.setMarker("play");
+bell.current?.play();`;
+
+const lottieHoldCode = `// pressed or turned on
+icon.setMarker("in");
+icon.play();
+
+// released or turned off
+icon.setMarker("out");
+icon.play();`;
+
 // Two parts, the way multi-product docs (Tabler, Lucide) group their menus:
 // the npm package first, then the 3D set, which ships as files.
 const GROUPS = [
@@ -168,6 +250,19 @@ const GROUPS = [
       { id: "3d-usage", label: "Usage" },
       { id: "3d-props", label: "Props" },
       { id: "3d-export", label: "PNG and GLB" },
+    ],
+  },
+  {
+    id: "lottie",
+    title: "Mobile (Lottie)",
+    sections: [
+      { id: "lottie-overview", label: "Overview" },
+      { id: "lottie-markers", label: "Markers and color" },
+      { id: "lottie-android", label: "Android" },
+      { id: "lottie-ios", label: "iOS" },
+      { id: "lottie-flutter", label: "Flutter" },
+      { id: "lottie-react-native", label: "React Native" },
+      { id: "lottie-web", label: "Web" },
     ],
   },
 ];
@@ -206,11 +301,11 @@ export default function DocsPage() {
           <p className="eyebrow">Documentation</p>
           <h1 className="font-display mt-3 text-4xl font-bold tracking-[-0.035em] sm:text-5xl">Get started with moticon</h1>
           <p className="mt-4 text-lg leading-8 text-muted">
-            moticon comes in two parts, both in one npm package: animated React icons, and the same icons as glossy 3D shapes
-            from <Code>@moticon/react/3d</Code>.
+            moticon comes in three parts: animated React icons, the same icons as glossy 3D shapes from{" "}
+            <Code>@moticon/react/3d</Code>, and Lottie files of every icon for iOS, Android, Flutter and React Native.
           </p>
 
-          <div className="mt-8 grid gap-3 sm:grid-cols-2">
+          <div className="mt-8 grid gap-3 sm:grid-cols-3">
             <a href="#react" className="card group block p-5 transition-shadow hover:shadow-[var(--shadow)]">
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-faint">Part 1</p>
               <p className="mt-2 text-base font-semibold text-foreground">React icons</p>
@@ -220,6 +315,11 @@ export default function DocsPage() {
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-faint">Part 2</p>
               <p className="mt-2 text-base font-semibold text-foreground">3D icons</p>
               <p className="mt-1 text-sm leading-6 text-muted">Every icon as a lit 3D shape with the same motion, drawn with three.js.</p>
+            </a>
+            <a href="#lottie" className="card group block p-5 transition-shadow hover:shadow-[var(--shadow)]">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-faint">Part 3</p>
+              <p className="mt-2 text-base font-semibold text-foreground">Mobile (Lottie)</p>
+              <p className="mt-1 text-sm leading-6 text-muted">Every icon as a Lottie file with the same motion, for native apps.</p>
             </a>
           </div>
 
@@ -382,6 +482,67 @@ export default function DocsPage() {
             <p>
               No code needed for a one-off: every icon&rsquo;s page on the{" "}
               <Link href="/3d" className="text-foreground underline underline-offset-4">3D page</Link> has PNG and GLB buttons.
+            </p>
+          </Section>
+
+          <PartHeader id="lottie" part="Part 3" title="Mobile (Lottie)">
+            Every icon again as a Lottie animation, for apps that don&rsquo;t run React. Its own package:{" "}
+            <Code>@moticon/lottie</Code>.
+          </PartHeader>
+
+          <Section id="lottie-overview" title="Overview">
+            <p>
+              Lottie is the animation format iOS, Android, Flutter and React Native apps already play. Each moticon file is made
+              from the same motion as the React icon and compared with it frame by frame, so a bell rings the same way in your
+              app as it does here.
+            </p>
+            <CodeBlock code={lottieInstallCode} lang="bash" />
+            <p>
+              The package holds <Code>lottie/&lt;Name&gt;.json</Code> for every icon and an <Code>index.json</Code> listing them.
+              For a single icon, use the Lottie button on its page: it saves the file in the color and stroke you set there.
+            </p>
+          </Section>
+
+          <Section id="lottie-markers" title="Markers and color">
+            <p>
+              Each file is 24 &times; 24 at 60 fps, and its first frame is the icon at rest. Most icons have one marker,{" "}
+              <Code>play</Code>, that runs the motion and lands back at rest. Icons that hold a pose (arrows, chevrons,
+              toggles) have two: <Code>in</Code> for press or on, and <Code>out</Code> for release or off.
+            </p>
+            <CodeBlock code={lottieHoldCode} lang="js" />
+            <p>
+              Every stroke and fill reads one color slot, <Code>color</Code>. Players that support slots, like the dotLottie
+              players below, can change it while the app runs.
+            </p>
+          </Section>
+
+          <Section id="lottie-android" title="Android">
+            <p>With the dotLottie player for Jetpack Compose:</p>
+            <CodeBlock code={lottieAndroidCode} lang="kotlin" />
+          </Section>
+
+          <Section id="lottie-ios" title="iOS">
+            <p>With the dotLottie player for SwiftUI (the same <Code>view()</Code> works in UIKit):</p>
+            <CodeBlock code={lottieIosCode} lang="swift" />
+          </Section>
+
+          <Section id="lottie-flutter" title="Flutter">
+            <CodeBlock code={lottieFlutterCode} lang="dart" />
+          </Section>
+
+          <Section id="lottie-react-native" title="React Native">
+            <CodeBlock code={lottieRnCode} />
+          </Section>
+
+          <Section id="lottie-web" title="Web">
+            <p>
+              On the web, React apps are better off with <Code>@moticon/react</Code>. For other stacks, the dotLottie web player
+              reads the files directly:
+            </p>
+            <CodeBlock code={lottieWebCode} lang="js" />
+            <p>
+              The files are plain Lottie JSON with no images or expressions, so other Lottie players play them too. Not every
+              player reads slots; where one doesn&rsquo;t, recolor with that player&rsquo;s own color tools.
             </p>
           </Section>
 

@@ -45,6 +45,9 @@ yarn-error.log*
 /registry.json
 /public/r/
 
+# Lottie files, built from packages/lottie by `npm run build:lottie` (runs in generate)
+/public/lottie/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

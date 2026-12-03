@@ -1,0 +1,69 @@
+{
+  "name": "@moticon/lottie",
+  "version": "0.1.0",
+  "description": "The moticon animated icons as Lottie JSON, for iOS, Android, Flutter, React Native and the web. Same motion as @moticon/react, recolorable through one color slot, with play / in / out markers.",
+  "license": "MIT",
+  "author": {
+    "name": "Farhad Sultanov",
+    "url": "https://www.linkedin.com/in/farhadsultan/"
+  },
+  "homepage": "https://moticon-web.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ferhadsultan98/moticon.git",
+    "directory": "packages/lottie"
+  },
+  "bugs": {
+    "url": "https://github.com/ferhadsultan98/moticon/issues"
+  },
+  "type": "module",
+  "exports": {
+    "./index.json": "./index.json",
+    "./*.json": "./lottie/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lottie",
+    "index.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "prebuild": "npm run build --workspace=@moticon/react",
+    "build": "node scripts/build.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "check:visual": "node scripts/visual-check.mjs",
+    "prepublishOnly": "npm run prebuild && npm run build && npm run test"
+  },
+  "keywords": [
+    "lottie",
+    "lottie-animation",
+    "dotlottie",
+    "animated-icons",
+    "icons",
+    "icon-library",
+    "ios",
+    "android",
+    "flutter",
+    "react-native",
+    "swiftui",
+    "jetpack-compose",
+    "moticon"
+  ],
+  "devDependencies": {
+    "@moticon/react": "^0.2.0",
+    "esbuild": "^0.25.9",
+    "lottie-web": "^5.13.0",
+    "motion": "11.18.2",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "svgpath": "^2.6.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

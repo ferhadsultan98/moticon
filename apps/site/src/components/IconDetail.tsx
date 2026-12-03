@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
-import { Box, Check, Copy, RefreshCw, type MoticonHandle } from "@moticon/react";
+import { Box, Check, Copy, Download, RefreshCw, type MoticonHandle } from "@moticon/react";
 import { iconComponents, iconMeta, type IconMeta } from "@/lib/icons";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { SyntaxCode } from "@/components/SyntaxCode";
 import { MotionTimeline, motionLength } from "@/components/MotionTimeline";
 import { useAutoReplay } from "@/components/useAutoReplay";
 import { trackEvent } from "@/lib/analytics";
+import { downloadLottie } from "@/lib/lottie";
 
 const SURFACES = [
   { value: "surface", label: "Page" },
@@ -81,6 +82,17 @@ export function IconDetail({ name }: { name: string }) {
           <Link href={`/3d/${name}`} className="btn btn-secondary">
             <Box size={16} /> View in 3D
           </Link>
+          <button
+            type="button"
+            onClick={() => {
+              downloadLottie(name, { color, strokeWidth }).catch(() => {});
+              trackEvent("icon_lottie_downloaded", { from: "icon-page" });
+            }}
+            className="btn btn-secondary"
+            title="Lottie JSON for iOS, Android, Flutter and React Native, in the color and stroke set here"
+          >
+            <Download size={16} /> Lottie
+          </button>
           <button type="button" onClick={() => copy(importCode, "import")} className="btn btn-secondary">
             {copied === "import" ? <Check size={16} trigger="none" /> : <Copy size={16} />}
             {copied === "import" ? "Copied" : "Copy import"}

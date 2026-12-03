@@ -4,7 +4,16 @@ import { useState } from "react";
 import { Check, Copy } from "@moticon/react";
 import { SyntaxCode } from "@/components/SyntaxCode";
 
-const LABELS: Record<string, string> = { tsx: "TSX", ts: "TypeScript", bash: "Terminal", html: "HTML" };
+const LABELS: Record<string, string> = {
+  tsx: "TSX",
+  ts: "TypeScript",
+  js: "JavaScript",
+  bash: "Terminal",
+  html: "HTML",
+  kotlin: "Kotlin",
+  swift: "Swift",
+  dart: "Dart",
+};
 
 export function CodeBlock({ code, lang = "tsx" }: { code: string; lang?: string }) {
   const [copied, setCopied] = useState(false);
