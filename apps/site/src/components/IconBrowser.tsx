@@ -4,6 +4,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { iconMeta } from "@/lib/icons";
 import { IconCell } from "@/components/IconCell";
 import { SelectMenu } from "@/components/SelectMenu";
+import { searchIcons } from "@/lib/search";
 import Link from "next/link";
 import { ArrowRight, Search, X } from "@moticon/react";
 
@@ -35,7 +36,7 @@ export function IconBrowser({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [mechanic, setMechanic] = useState("all");
-  const [sort, setSort] = useState<"name" | "mechanic">("name");
+  const [sort, setSort] = useState<"name" | "mechanic" | "category">("name");
   const [size, setSize] = useState(28);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -58,19 +59,19 @@ export function IconBrowser({
   // Typing stays instant; the grid catches up right after.
   const deferredQuery = useDeferredValue(query);
   const filtered = useMemo(() => {
-    const q = deferredQuery.trim().toLowerCase();
-    return iconMeta
-      .filter(
-        (item) =>
-          (!q ||
-            item.name.toLowerCase().includes(q) ||
-            item.mechanic.toLowerCase().includes(q) ||
-            item.tags.some((tag) => tag.includes(q))) &&
-          (category === "all" || item.category === category) &&
-          (mechanic === "all" || item.mechanic === mechanic)
-      )
+    const q = deferredQuery.trim();
+    const found = searchIcons(iconMeta, q).filter(
+      (item) => (category === "all" || item.category === category) && (mechanic === "all" || item.mechanic === mechanic)
+    );
+    // While searching, the default order is best match first.
+    if (q && sort === "name") return found;
+    return found
       .toSorted((a, b) =>
-        sort === "name" ? a.name.localeCompare(b.name) : a.mechanic.localeCompare(b.mechanic) || a.name.localeCompare(b.name)
+        sort === "name"
+          ? a.name.localeCompare(b.name)
+          : sort === "category"
+            ? a.category.localeCompare(b.category) || a.name.localeCompare(b.name)
+            : a.mechanic.localeCompare(b.mechanic) || a.name.localeCompare(b.name)
       );
   }, [category, mechanic, deferredQuery, sort]);
 
@@ -162,12 +163,13 @@ export function IconBrowser({
             />
             <SelectMenu
               value={sort}
-              onChange={(value) => setSort(value as "name" | "mechanic")}
+              onChange={(value) => setSort(value as "name" | "mechanic" | "category")}
               ariaLabel="Sort icons"
               className="w-44"
               options={[
                 { value: "name", label: "Sort by name" },
                 { value: "mechanic", label: "Sort by motion" },
+                { value: "category", label: "Sort by category" },
               ]}
             />
             <span className="num ml-auto text-sm text-muted">{filtered.length} results</span>

@@ -186,6 +186,26 @@ The same 415 icons as glossy, lit shapes with the same motion. Only code that
 imports from `@moticon/react/3d` loads three.js. `render3DImage` and
 `export3DModel` turn any of them into a transparent PNG or a GLB model.
 
+## Vue, Svelte, Angular and plain HTML
+
+```bash
+npm install @moticon/web
+```
+
+```html
+<script type="module">
+  import { register, Bell } from "@moticon/web";
+  register(Bell);
+</script>
+
+<button><moticon-icon name="Bell"></moticon-icon> Notifications</button>
+```
+
+`<moticon-icon>` is a custom element that draws the same SVG and plays the
+same motion as the React icons, with the browser's Web Animations API and no
+dependencies. Setup for each framework is in
+[`packages/web/README.md`](packages/web/README.md).
+
 ## Mobile (Lottie)
 
 ```bash
@@ -327,6 +347,9 @@ packages/mcp         @moticon/mcp on npm. The MCP server above.
 packages/lottie      @moticon/lottie. Every icon converted to Lottie JSON
                      from its motion parts (scripts/lib/to-lottie.mjs).
 
+packages/web         @moticon/web. The <moticon-icon> custom element: the
+                     same nodes and motion, played with Web Animations.
+
 apps/site            The showcase site — live at moticon-web.vercel.app.
                      Imports icons and metadata directly from @moticon/react.
                      Also generates the shadcn registry served at /r/*.
@@ -361,6 +384,7 @@ npm run build:pkg      # build only packages/moticon
 npm run build:cli      # build only packages/cli
 npm run build:mcp      # build only packages/mcp
 npm run build:lottie   # rebuild the Lottie files from packages/moticon/dist
+npm run build:web      # build the <moticon-icon> custom element
 npm run test:lottie    # check every Lottie file
 npm run build:site     # build only apps/site
 

@@ -235,6 +235,12 @@ one-time manual bootstrap as the CLI above, with these differences:
 - then add the trusted publisher on npmjs.com, and uncomment
   `publish_if_new "@moticon/lottie" "packages/lottie"` in `release.yml`
 
+`@moticon/web` (the `<moticon-icon>` custom element) is new as well and goes
+through the same first publish: build it with `npm run build:packages`, check
+`npm pack --dry-run` in `packages/web` lists only `dist/`, `README.md`,
+`LICENSE` and `package.json`, publish with `--ignore-scripts`, then add its
+trusted publisher and uncomment its `publish_if_new` line.
+
 From then on it is versioned with changesets and released with the others.
 Rebuild and release it whenever `@moticon/react` changes an icon's motion, and
 before that run `npm run check:visual --workspace=@moticon/lottie`: it plays

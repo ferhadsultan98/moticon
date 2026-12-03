@@ -40,6 +40,15 @@ npm install @moticon/react motion three
 import { Bell } from "@moticon/react/3d";
 <Bell size={120} />
 
+## Vue, Svelte, Angular, plain HTML (web component)
+
+npm install @moticon/web
+
+import { register, Bell } from "@moticon/web"; register(Bell);
+<moticon-icon name="Bell"></moticon-icon>
+Same motion as the React icons. Attributes: size, color, stroke-width,
+trigger, active, loop, speed, value, play-on-view.
+
 ## Mobile and other platforms (Lottie)
 
 npm install @moticon/lottie
@@ -57,6 +66,7 @@ Android, Flutter and React Native. Markers: "play" (once icons), "in" and
 - Source: ${REPO_URL}
 - MCP server (for coding agents): https://www.npmjs.com/package/@moticon/mcp
 - Lottie files: https://www.npmjs.com/package/@moticon/lottie
+- Web component: https://www.npmjs.com/package/@moticon/web
 
 ## Docs
 

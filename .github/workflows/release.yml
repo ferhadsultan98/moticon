@@ -57,12 +57,13 @@ jobs:
           npm pack --workspace @moticon/react --pack-destination _packed
           npm pack --workspace @moticon/mcp --pack-destination _packed
           npm pack --workspace @moticon/lottie --pack-destination _packed --ignore-scripts
+          npm pack --workspace @moticon/web --pack-destination _packed --ignore-scripts
           ls -la _packed
 
       - name: Registry / version inspection
         run: |
           set -euo pipefail
-          for entry in "@moticon/react:packages/moticon" "@moticon/mcp:packages/mcp" "@moticon/lottie:packages/lottie"; do
+          for entry in "@moticon/react:packages/moticon" "@moticon/mcp:packages/mcp" "@moticon/lottie:packages/lottie" "@moticon/web:packages/web"; do
             pkg="${entry%%:*}"; dir="${entry##*:}"
             ver="$(node -p "require('./$dir/package.json').version")"
             set +e
@@ -149,6 +150,8 @@ jobs:
       # the same one-time manual first publish before a trusted publisher can be
       # added for it (docs/RELEASING.md). Then add:
       #   publish_if_new "@moticon/lottie" "packages/lottie"
+      # and the same for @moticon/web:
+      #   publish_if_new "@moticon/web" "packages/web"
       #
       # The `moticon` CLI is NOT published here. It has never been on npm, so no
       # trusted publisher can be configured for it yet — it needs a one-time

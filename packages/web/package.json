@@ -1,0 +1,69 @@
+{
+  "name": "@moticon/web",
+  "version": "0.1.0",
+  "description": "The moticon animated icons as a <moticon-icon> custom element, for plain HTML, Vue, Svelte, Angular, Astro and any other framework. Same motion as @moticon/react, no dependencies.",
+  "license": "MIT",
+  "author": {
+    "name": "Farhad Sultanov",
+    "url": "https://www.linkedin.com/in/farhadsultan/"
+  },
+  "homepage": "https://moticon-web.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ferhadsultan98/moticon.git",
+    "directory": "packages/web"
+  },
+  "bugs": {
+    "url": "https://github.com/ferhadsultan98/moticon/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./all": {
+      "types": "./dist/all.d.ts",
+      "import": "./dist/all.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "./dist/all.js"
+  ],
+  "scripts": {
+    "prebuild": "npm run build --workspace=@moticon/react",
+    "generate": "node scripts/generate.mjs",
+    "build": "node scripts/generate.mjs && tsc -p tsconfig.json",
+    "typecheck": "node scripts/generate.mjs && tsc -p tsconfig.json --noEmit",
+    "prepublishOnly": "npm run prebuild && npm run build"
+  },
+  "keywords": [
+    "web-components",
+    "custom-elements",
+    "animated-icons",
+    "icons",
+    "svg-icons",
+    "vue",
+    "svelte",
+    "angular",
+    "astro",
+    "html",
+    "moticon"
+  ],
+  "devDependencies": {
+    "@moticon/react": "^0.2.0",
+    "typescript": "^5.6.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

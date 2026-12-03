@@ -10,6 +10,7 @@ import { MotionTimeline, motionLength } from "@/components/MotionTimeline";
 import { useAutoReplay } from "@/components/useAutoReplay";
 import { trackEvent } from "@/lib/analytics";
 import { downloadLottie } from "@/lib/lottie";
+import { IconShowcase } from "@/components/IconShowcase";
 
 const SURFACES = [
   { value: "surface", label: "Page" },
@@ -255,6 +256,15 @@ export function IconDetail({ name }: { name: string }) {
           <SyntaxCode code={`${importCode}\n\n${jsxCode}`} language="tsx" />
         </pre>
       </section>
+
+      <IconShowcase
+        name={name}
+        label={label}
+        Icon={Icon}
+        color={color || undefined}
+        strokeWidth={strokeWidth}
+        speed={speed}
+      />
 
       <Related title={`More in ${meta.category}`} items={sameCategory} />
       <Related title={`Other icons that ${meta.mechanic}`} items={sameMotion} />

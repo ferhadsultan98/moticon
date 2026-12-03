@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { CornerDownRight, Search } from "@moticon/react";
 import { iconComponents, iconMeta } from "@/lib/icons";
+import { searchIcons } from "@/lib/search";
 
 export const SEARCH_EVENT = "moticon:open-search";
 
@@ -16,15 +17,7 @@ export function SearchCommand() {
   const [selected, setSelected] = useState(0);
 
   const results = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    return iconMeta
-      .filter(
-        (item) =>
-          !normalized ||
-          item.name.toLowerCase().includes(normalized) ||
-          item.mechanic.toLowerCase().includes(normalized)
-      )
-      .slice(0, 40);
+    return searchIcons(iconMeta, query).slice(0, 40);
   }, [query]);
 
   useEffect(() => {

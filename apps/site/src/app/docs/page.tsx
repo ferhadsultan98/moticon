@@ -237,6 +237,31 @@ icon.play();
 icon.setMarker("out");
 icon.play();`;
 
+const webInstallCode = `npm install @moticon/web`;
+
+const webUsageCode = `<script type="module">
+  import { register, Bell, MenuToggle } from "@moticon/web";
+  register(Bell, MenuToggle);
+</script>
+
+<button>
+  <moticon-icon name="Bell"></moticon-icon>
+  Notifications
+</button>`;
+
+const webCdnCode = `<script type="module" src="https://unpkg.com/@moticon/web/dist/all.js"></script>
+
+<moticon-icon name="Rocket" size="32"></moticon-icon>`;
+
+const webFrameworksCode = `<!-- Vue (with isCustomElement set for tags with a dash) -->
+<moticon-icon name="MenuToggle" :active="open" />
+
+<!-- Svelte -->
+<moticon-icon name="MenuToggle" active={open} />
+
+<!-- Angular (CUSTOM_ELEMENTS_SCHEMA in the component's schemas) -->
+<moticon-icon name="MenuToggle" [active]="open"></moticon-icon>`;
+
 // Two parts, the way multi-product docs (Tabler, Lucide) group their menus:
 // the npm package first, then the 3D set, which ships as files.
 const GROUPS = [
@@ -270,6 +295,16 @@ const GROUPS = [
       { id: "3d-usage", label: "Usage" },
       { id: "3d-props", label: "Props" },
       { id: "3d-export", label: "PNG and GLB" },
+    ],
+  },
+  {
+    id: "web",
+    title: "Other frameworks",
+    sections: [
+      { id: "web-install", label: "Install" },
+      { id: "web-usage", label: "Usage" },
+      { id: "web-attributes", label: "Attributes" },
+      { id: "web-frameworks", label: "Vue, Svelte, Angular" },
     ],
   },
   {
@@ -321,11 +356,12 @@ export default function DocsPage() {
           <p className="eyebrow">Documentation</p>
           <h1 className="font-display mt-3 text-4xl font-bold tracking-[-0.035em] sm:text-5xl">Get started with moticon</h1>
           <p className="mt-4 text-lg leading-8 text-muted">
-            moticon comes in three parts: animated React icons, the same icons as glossy 3D shapes from{" "}
-            <Code>@moticon/react/3d</Code>, and Lottie files of every icon for iOS, Android, Flutter and React Native.
+            moticon comes in four parts: animated React icons, the same icons as glossy 3D shapes from{" "}
+            <Code>@moticon/react/3d</Code>, a <Code>&lt;moticon-icon&gt;</Code> element for every other framework, and
+            Lottie files of every icon for iOS, Android, Flutter and React Native.
           </p>
 
-          <div className="mt-8 grid gap-3 sm:grid-cols-3">
+          <div className="mt-8 grid gap-3 sm:grid-cols-2">
             <a href="#react" className="card group block p-5 transition-shadow hover:shadow-[var(--shadow)]">
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-faint">Part 1</p>
               <p className="mt-2 text-base font-semibold text-foreground">React icons</p>
@@ -336,8 +372,13 @@ export default function DocsPage() {
               <p className="mt-2 text-base font-semibold text-foreground">3D icons</p>
               <p className="mt-1 text-sm leading-6 text-muted">Every icon as a lit 3D shape with the same motion, drawn with three.js.</p>
             </a>
-            <a href="#lottie" className="card group block p-5 transition-shadow hover:shadow-[var(--shadow)]">
+            <a href="#web" className="card group block p-5 transition-shadow hover:shadow-[var(--shadow)]">
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-faint">Part 3</p>
+              <p className="mt-2 text-base font-semibold text-foreground">Other frameworks</p>
+              <p className="mt-1 text-sm leading-6 text-muted">The same icons as a web component for Vue, Svelte, Angular and HTML.</p>
+            </a>
+            <a href="#lottie" className="card group block p-5 transition-shadow hover:shadow-[var(--shadow)]">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-faint">Part 4</p>
               <p className="mt-2 text-base font-semibold text-foreground">Mobile (Lottie)</p>
               <p className="mt-1 text-sm leading-6 text-muted">Every icon as a Lottie file with the same motion, for native apps.</p>
             </a>
@@ -531,7 +572,46 @@ export default function DocsPage() {
             </p>
           </Section>
 
-          <PartHeader id="lottie" part="Part 3" title="Mobile (Lottie)">
+          <PartHeader id="web" part="Part 3" title="Other frameworks">
+            Every icon again as a <Code>&lt;moticon-icon&gt;</Code> custom element, with the same motion and no dependencies.
+            Its own package: <Code>@moticon/web</Code>.
+          </PartHeader>
+
+          <Section id="web-install" title="Install">
+            <CodeBlock code={webInstallCode} lang="bash" />
+            <p>
+              The element draws the same SVG as the React icon and plays its motion with the browser&rsquo;s Web Animations API.
+              It works in plain HTML and in any framework that renders custom elements.
+            </p>
+          </Section>
+
+          <Section id="web-usage" title="Usage">
+            <p>Register the icons you use, then write the element. Only the icons you import end up in your bundle.</p>
+            <CodeBlock code={webUsageCode} lang="html" />
+            <p>Without a build step, one module from a CDN registers every icon:</p>
+            <CodeBlock code={webCdnCode} lang="html" />
+          </Section>
+
+          <Section id="web-attributes" title="Attributes">
+            <p>
+              <Code>size</Code>, <Code>color</Code>, <Code>stroke-width</Code>, <Code>trigger</Code>, <Code>loop</Code>,{" "}
+              <Code>speed</Code>, <Code>value</Code> and <Code>play-on-view</Code> work like the React props.{" "}
+              <Code>active</Code> plays the icon while it is set and keeps a toggle in its second state; the element also has
+              an <Code>active</Code> property and <Code>start()</Code> and <Code>stop()</Code> methods. It is called{" "}
+              <Code>active</Code> because every element already has an <Code>animate()</Code> method.
+            </p>
+          </Section>
+
+          <Section id="web-frameworks" title="Vue, Svelte, Angular">
+            <CodeBlock code={webFrameworksCode} lang="html" />
+            <p>
+              In Vue, set the template compiler&rsquo;s <Code>isCustomElement</Code> option to{" "}
+              <Code>(tag) =&gt; tag.includes(&quot;-&quot;)</Code>. In Angular, add <Code>CUSTOM_ELEMENTS_SCHEMA</Code> to the
+              component&rsquo;s <Code>schemas</Code>.
+            </p>
+          </Section>
+
+          <PartHeader id="lottie" part="Part 4" title="Mobile (Lottie)">
             Every icon again as a Lottie animation, for apps that don&rsquo;t run React. Its own package:{" "}
             <Code>@moticon/lottie</Code>.
           </PartHeader>
