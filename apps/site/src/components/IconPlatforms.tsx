@@ -191,7 +191,7 @@ IconButton(onClick = {
       </div>
 
       <div className="grid min-w-0 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 items-center justify-center bg-background px-4 py-8 sm:px-6 lg:min-h-[700px]" role="tabpanel" aria-label={`${title} on ${tab}`}>
+        <div className="flex min-w-0 items-center justify-center bg-background px-4 py-8 sm:px-6 lg:min-h-[840px]" role="tabpanel" aria-label={`${title} on ${tab}`}>
           {tab === "apple" && <IosPhone ctx={ctx} />}
           {tab === "android" && <AndroidPhone ctx={ctx} />}
           {tab === "windows" && <WindowsLaptop ctx={ctx} />}
@@ -280,16 +280,20 @@ function Code({ children }: { children: ReactNode }) {
  * matching *-screen.png mask cuts the live screen to the glass, round
  * corners and camera cut-outs included.
  */
+// `base` is the width each screen is laid out at; it is scaled to the glass.
 const DEVICES = {
-  iphone: { w: 316, h: 646, screen: [0.05333, 0.025, 0.89333, 0.95] },
-  pixel: { w: 310, h: 654, screen: [0.04222, 0.02, 0.91029, 0.96] },
-  laptop: { w: 727, h: 598, screen: [0.09, 0.0228, 0.82, 0.6231] },
-  display: { w: 633, h: 488, screen: [0.02593, 0.03365, 0.94815, 0.69231] },
+  iphone: { w: 372, h: 761, base: 282, screen: [0.05333, 0.025, 0.89333, 0.95] },
+  pixel: { w: 360, h: 760, base: 282, screen: [0.04222, 0.02, 0.91029, 0.96] },
+  laptop: { w: 727, h: 598, base: 596, screen: [0.09, 0.0228, 0.82, 0.6231] },
+  display: { w: 633, h: 488, base: 600, screen: [0.02593, 0.03365, 0.94815, 0.69231] },
 } as const;
 
 function Device({ kind, children }: { kind: keyof typeof DEVICES; children: ReactNode }) {
-  const { w, h, screen } = DEVICES[kind];
+  const { w, h, base, screen } = DEVICES[kind];
   const mask = `url(/mockups/${kind}-screen.png)`;
+  const sw = screen[2] * w;
+  const sh = screen[3] * h;
+  const k = sw / base;
   return (
     <Fit w={w} h={h}>
       <div className="relative" style={{ width: w, height: h, filter: "drop-shadow(0 24px 30px rgba(15,18,30,.22))" }}>
@@ -298,15 +302,15 @@ function Device({ kind, children }: { kind: keyof typeof DEVICES; children: Reac
           style={{
             left: screen[0] * w,
             top: screen[1] * h,
-            width: screen[2] * w,
-            height: screen[3] * h,
+            width: sw,
+            height: sh,
             maskImage: mask,
             WebkitMaskImage: mask,
             maskSize: "100% 100%",
             WebkitMaskSize: "100% 100%",
           }}
         >
-          {children}
+          <div style={{ width: base, height: sh / k, transform: `scale(${k})`, transformOrigin: "top left" }}>{children}</div>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`/mockups/${kind}.webp`} alt="" width={w} height={h} draggable={false} className="pointer-events-none absolute inset-0 h-full w-full select-none" />
