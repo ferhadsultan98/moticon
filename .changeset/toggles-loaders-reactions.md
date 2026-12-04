@@ -14,3 +14,4 @@
 - `IconMotion.toggle` marks a two-state icon, and the registry's `trigger` can now be `"state"`.
 - 3D icons now start with a part hidden when its resting value says so (a toggle's second state).
 - With `loop`, a one-shot icon starts its next round on the very next frame instead of pausing a frame at rest, so spinners turn without a hitch.
+- MCP: `get_icon` returns `usage` (React, web component, Lottie file and markers, 3D) and explains toggles and loaders; new `list_scenes` tool; `search_icons` accepts `trigger: "state"` for toggles.

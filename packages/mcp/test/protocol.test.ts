@@ -28,7 +28,7 @@ function negotiated(client: Client): string | undefined {
   return (client as unknown as { _negotiatedProtocolVersion?: string })._negotiatedProtocolVersion;
 }
 
-test("legacy client negotiates the 2025 era and sees all four tools", async () => {
+test("legacy client negotiates the 2025 era and sees all five tools", async () => {
   const client = await connectWith("legacy");
   assert.match(negotiated(client) ?? "", /^2025-/);
   const tools = await client.listTools();
@@ -36,6 +36,7 @@ test("legacy client negotiates the 2025 era and sees all four tools", async () =
     "add_icon",
     "get_icon",
     "list_icons",
+    "list_scenes",
     "search_icons",
   ]);
   await client.close();
@@ -45,7 +46,7 @@ test("auto negotiation reaches the modern 2026-07-28 era", async () => {
   const client = await connectWith("auto");
   assert.equal(negotiated(client), "2026-07-28");
   const tools = await client.listTools();
-  assert.equal(tools.tools.length, 4);
+  assert.equal(tools.tools.length, 5);
   await client.close();
 });
 

@@ -31,6 +31,9 @@
   .tile svg { display: block; }
   .count { margin-left: auto; color: var(--muted); }
   .empty { padding: 40px 16px; text-align: center; color: var(--muted); }
+  .section { padding: 8px 10px 0; color: var(--muted); font-size: 11px; }
+  .hint { padding: 6px 10px 10px; color: var(--muted); font-size: 11px; border-top: 1px solid var(--border); position: sticky; bottom: 0; background: var(--bg); }
+  .tile[draggable="true"] { cursor: grab; }
 </style>
 </head>
 <body>
@@ -47,6 +50,7 @@
   <div class="row">
     <label>Color <input id="color" type="color" value="#0b0e14" /></label>
     <label>Stroke <input id="stroke" type="range" min="1" max="3" step="0.25" value="2" /></label>
+    <label title="Insert as a Figma component"><input id="component" type="checkbox" /> Component</label>
     <label>Size
       <select id="size">
         <option>16</option><option>20</option><option selected>24</option><option>32</option><option>48</option><option>64</option><option>120</option>
@@ -54,7 +58,13 @@
     </label>
   </div>
 </header>
+<div id="recent-wrap" hidden>
+  <div class="section">Recently used</div>
+  <div id="recent" class="grid"></div>
+</div>
+<div class="section" id="all-label" hidden>All icons</div>
 <main id="grid" class="grid"></main>
+<div class="hint">Click to add at the center of the view, or drag onto the canvas or into a frame.</div>
 <script>
   const DATA = /*__DATA__*/ null;
   const $ = (id) => document.getElementById(id);
@@ -87,6 +97,35 @@
     return { color: $("color").value, stroke: Number($("stroke").value), size: Number($("size").value), accent: "#18c37a" };
   }
 
+  let recent = [];
+
+  function itemFor(name) {
+    const s = settings();
+    const icon = DATA.icons.find((i) => i.name === name);
+    if (icon) return { name, svg: iconSvg(icon, s), size: s.size };
+    const scene = DATA.scenes.find((sc) => sc.name === name);
+    const size = Math.max(s.size, 120);
+    return { name, svg: sceneSvg(scene, { ...s, size }), size };
+  }
+
+  function tileHtml(item, isScene, s) {
+    const preview = isScene ? sceneSvg(item, { ...s, size: 72 }) : iconSvg(item, { ...s, size: 24 });
+    return `<button class="tile" draggable="true" data-name="${item.name}" title="${item.name}">${preview}<span>${item.label || item.name}</span></button>`;
+  }
+
+  function renderRecent() {
+    const s = settings();
+    const show = tab === "icons" && !$("q").value.trim() && $("cat").value === "All" && recent.length > 0;
+    $("recent-wrap").hidden = !show;
+    $("all-label").hidden = !show;
+    if (!show) return;
+    $("recent").innerHTML = recent
+      .map((n) => DATA.icons.find((i) => i.name === n))
+      .filter(Boolean)
+      .map((icon) => tileHtml(icon, false, s))
+      .join("");
+  }
+
   function matches(item, q) {
     if (!q) return true;
     const words = q.toLowerCase().split(/\s+/);
@@ -110,26 +149,35 @@
       grid.innerHTML = `<p class="empty">Nothing matches “${q.replace(/</g, "&lt;")}”.</p>`;
       return;
     }
-    grid.innerHTML = list
-      .map((item) => {
-        const preview =
-          tab === "icons"
-            ? iconSvg(item, { ...s, size: 24 })
-            : sceneSvg(item, { ...s, size: 72 });
-        return `<button class="tile" data-name="${item.name}" title="${item.name}">${preview}<span>${item.label || item.name}</span></button>`;
-      })
-      .join("");
+    grid.innerHTML = list.map((item) => tileHtml(item, tab === "scenes", s)).join("");
+    renderRecent();
   }
 
-  $("grid").addEventListener("click", (e) => {
+  document.addEventListener("click", (e) => {
     const tile = e.target.closest(".tile");
     if (!tile) return;
-    const name = tile.dataset.name;
-    const s = settings();
-    const item = tab === "icons" ? DATA.icons.find((i) => i.name === name) : DATA.scenes.find((sc) => sc.name === name);
-    const svg = tab === "icons" ? iconSvg(item, s) : sceneSvg(item, { ...s, size: Math.max(s.size, 120) });
-    parent.postMessage({ pluginMessage: { type: "insert", items: [{ name, svg, size: tab === "icons" ? s.size : Math.max(s.size, 120) }] } }, "*");
+    parent.postMessage({ pluginMessage: { type: "insert", asComponent: $("component").checked, items: [itemFor(tile.dataset.name)] } }, "*");
   });
+
+  // Dropped outside the panel: hand the icon to the main thread with the drop position.
+  document.addEventListener("dragend", (e) => {
+    const tile = e.target.closest && e.target.closest(".tile");
+    if (!tile || e.view.length === 0) return;
+    const item = itemFor(tile.dataset.name);
+    parent.postMessage(
+      { pluginDrop: { clientX: e.clientX, clientY: e.clientY, items: [], dropMetadata: { ...item, asComponent: $("component").checked } } },
+      "*"
+    );
+  });
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data && e.data.pluginMessage;
+    if (msg && msg.type === "recent") {
+      recent = msg.names || [];
+      renderRecent();
+    }
+  });
+  parent.postMessage({ pluginMessage: { type: "get-recent" } }, "*");
 
   for (const id of ["q", "cat", "color", "stroke", "size"]) $(id).addEventListener("input", render);
   $("tab-icons").onclick = () => { tab = "icons"; $("tab-icons").setAttribute("aria-pressed", "true"); $("tab-scenes").setAttribute("aria-pressed", "false"); $("q").placeholder = "Search icons"; render(); };

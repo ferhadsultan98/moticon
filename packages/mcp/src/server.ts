@@ -9,8 +9,42 @@ import { resolveName, nearestNames, rewriteHelperImport, DEFAULT_HELPER_IMPORT }
 import { writeIcon } from "./writer.js";
 import { WORKSPACE_ROOT } from "./root.js";
 import { checkMotion, MOTION_DEP } from "./deps.js";
+import { scenes } from "./scenes.js";
+import type { IconEntry } from "./catalog.js";
 
 const SITE = "https://moticon-web.vercel.app";
+
+/**
+ * How to use one icon on each platform. Toggle icons follow app state and
+ * ignore the pointer; loaders repeat with `loop`; pose icons hold while active.
+ */
+function usageFor(icon: IconEntry) {
+  const n = icon.name;
+  const hold = /mode:\s*"hold"/.test(icon.source);
+  const toggle = icon.trigger === "state";
+  const loader = icon.category === "Loaders";
+  const kind = toggle ? "toggle" : loader ? "loader" : hold ? "pose" : "once";
+  const react = toggle
+    ? `<button aria-pressed={isOn} onClick={() => setIsOn(!isOn)}>\n  <${n} animate={isOn} />\n</button>`
+    : loader
+      ? `<${n} animate={isLoading} loop trigger="none" />`
+      : `<button>\n  <${n} size={18} /> Label\n</button>`;
+  return {
+    kind,
+    note:
+      kind === "toggle"
+        ? "Two-state icon: it shows your state (animate={isOn}) and does not play on hover. Its default trigger is \"none\"."
+        : kind === "loader"
+          ? "Loader: drawn to repeat without a seam; tie it to your loading state with animate and loop."
+          : kind === "pose"
+            ? "Pose icon: leans into a pose while its button is hovered, focused or pressed, and settles back after."
+            : "Plays once from the button or link it sits in (hover, keyboard focus, tap) and lands back at rest.",
+    react,
+    webComponent: `import { register, ${n} } from "@moticon/web";\nregister(${n});\n\n<moticon-icon name="${n}"${toggle ? " active" : ""}></moticon-icon>`,
+    lottie: { package: "@moticon/lottie", file: `@moticon/lottie/${n}.json`, markers: hold ? ["in", "out"] : ["play"], colorSlot: "color" },
+    threeD: `import { ${n} } from "@moticon/react/3d";\n\n<${n} size={120} />`,
+  };
+}
 
 function packageVersion(): string {
   const here = dirname(fileURLToPath(import.meta.url));
@@ -65,10 +99,14 @@ export function buildServer(): McpServer {
     {
       capabilities: { tools: {}, resources: {} },
       instructions:
-        "moticon is a library of animated React icons, each modeling a real physical " +
-        "motion. Use search_icons to find an icon by meaning or motion, get_icon for " +
-        "one icon's detail, add_icon to vendor an icon's component into a project, and " +
-        "list_icons to page the catalog. Do not guess component names — search first. " +
+        "moticon is a library of animated icons, each modeling a real physical motion. " +
+        "Use search_icons to find an icon by meaning or motion, get_icon for one icon's " +
+        "detail and how to use it in React, Vue/Svelte/HTML (@moticon/web), mobile apps " +
+        "(@moticon/lottie) and 3D (@moticon/react/3d), add_icon to vendor an icon's React " +
+        "component into a project, list_icons to page the catalog, and list_scenes for " +
+        "animated empty, success and error state illustrations (@moticon/react/scenes). " +
+        "Icons named …Toggle are two-state icons driven by animate={state}; icons in the " +
+        "Loaders category repeat with loop. Do not guess component names — search first. " +
         `add_icon writes only inside this server's workspace root (${WORKSPACE_ROOT}).`,
     },
   );
@@ -88,7 +126,10 @@ export function buildServer(): McpServer {
           .min(1)
           .describe('What the icon should show or do, e.g. "notification", "cut", "download".'),
         category: z.string().optional().describe('Restrict to a category, e.g. "Devices & Tech".'),
-        trigger: z.enum(["hover", "tap"]).optional().describe("Restrict to icons animated on this trigger."),
+        trigger: z
+          .enum(["hover", "tap", "state"])
+          .optional()
+          .describe('Restrict to icons animated on this trigger. "state" means two-state toggle icons.'),
         mechanic: z.string().optional().describe('Restrict to a motion mechanic, e.g. "swing".'),
         limit: z.number().int().min(1).max(20).optional().describe("Max results (default 8, hard max 20)."),
       }),
@@ -154,6 +195,19 @@ export function buildServer(): McpServer {
         npmImport: z.string(),
         shadcnAdd: z.string(),
         needsHelper: z.boolean(),
+        usage: z.object({
+          kind: z.enum(["once", "pose", "toggle", "loader"]),
+          note: z.string(),
+          react: z.string(),
+          webComponent: z.string(),
+          lottie: z.object({
+            package: z.string(),
+            file: z.string(),
+            markers: z.array(z.string()),
+            colorSlot: z.string(),
+          }),
+          threeD: z.string(),
+        }),
         source: z.string().optional(),
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
@@ -180,7 +234,9 @@ export function buildServer(): McpServer {
         npmImport: `import { ${icon.name} } from "@moticon/react";`,
         shadcnAdd: `npx shadcn@latest add ${SITE}/r/${icon.slug}.json`,
         needsHelper: icon.needsHelper,
+        usage: usageFor(icon),
       };
+      const usage = usageFor(icon);
       const displaySource = icon.needsHelper
         ? rewriteHelperImport(icon.source, DEFAULT_HELPER_IMPORT)
         : icon.source;
@@ -194,7 +250,12 @@ export function buildServer(): McpServer {
           ? `stateful: states ${icon.capabilities.states?.join(", ")}\n`
           : "") +
         `import: import { ${icon.name} } from "@moticon/react";\n` +
-        `shadcn: npx shadcn@latest add ${SITE}/r/${icon.slug}.json` +
+        `shadcn: npx shadcn@latest add ${SITE}/r/${icon.slug}.json\n` +
+        `kind: ${usage.kind} — ${usage.note}\n\n` +
+        `React:\n${usage.react}\n\n` +
+        `Vue / Svelte / Angular / HTML (@moticon/web):\n${usage.webComponent}\n\n` +
+        `iOS / Android / Flutter / React Native: ${usage.lottie.file} (markers: ${usage.lottie.markers.join(", ")}; color slot "color")\n\n` +
+        `3D:\n${usage.threeD}` +
         (icon.needsHelper ? `\nnote: also needs the moticon-motion helper (add_icon writes it for you)` : "") +
         (includeSource ? `\n\n${displaySource}` : "");
       return ok(structured, text);
@@ -349,6 +410,47 @@ export function buildServer(): McpServer {
         page.map((i) => `${i.name} (${i.category})`).join("\n") +
         (next ? `\n\n… ${pool.length - start - size} more — pass cursor "${next}"` : "");
       return ok(structured, text);
+    },
+  );
+
+  // --- list_scenes ----------------------------------------------------
+  server.registerTool(
+    "list_scenes",
+    {
+      title: "List moticon scenes",
+      description:
+        "Animated illustrations for empty, success and error states (empty inbox, no " +
+        "results, success, error, offline, uploading, empty cart and more), built from " +
+        "moticon icons, in @moticon/react/scenes. Pass `query` to rank them for a UI " +
+        "state, e.g. \"no search results\" or \"payment done\".",
+      inputSchema: z.object({
+        query: z.string().optional().describe('The state to illustrate, e.g. "empty inbox".'),
+      }),
+      outputSchema: z.object({
+        count: z.number(),
+        scenes: z.array(z.object({ name: z.string(), description: z.string(), import: z.string(), usage: z.string() })),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ query }) => {
+      const words = (query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+      const ranked = scenes
+        .map((sc) => {
+          const hay = [sc.name.toLowerCase(), sc.description.toLowerCase(), ...sc.tags].join(" ");
+          return { sc, score: words.filter((w) => hay.includes(w)).length };
+        })
+        .filter((r) => !words.length || r.score > 0)
+        .sort((a, b) => b.score - a.score);
+      const list = ranked.map(({ sc }) => ({
+        name: sc.name,
+        description: sc.description,
+        import: `import { ${sc.name} } from "@moticon/react/scenes";`,
+        usage: `<${sc.name} size={160} accent="#18c37a" />`,
+      }));
+      const text = list.length
+        ? list.map((s) => `${s.name} — ${s.description}\n  ${s.import}\n  ${s.usage}`).join("\n")
+        : `No scene matched "${query}". Call list_scenes without a query to see them all.`;
+      return ok({ count: list.length, scenes: list }, text);
     },
   );
 

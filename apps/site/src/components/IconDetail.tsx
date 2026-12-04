@@ -11,6 +11,7 @@ import { useAutoReplay } from "@/components/useAutoReplay";
 import { trackEvent } from "@/lib/analytics";
 import { downloadLottie } from "@/lib/lottie";
 import { IconShowcase } from "@/components/IconShowcase";
+import { IconPlatforms } from "@/components/IconPlatforms";
 import { DEFAULT_FRAME, IconFrame, frameCode, frameImports, type FrameSettings } from "@/components/IconFrame";
 
 const SURFACES = [
@@ -363,6 +364,16 @@ export function IconDetail({ name }: { name: string }) {
       <IconShowcase
         name={name}
         label={label}
+        Icon={Icon}
+        color={color || undefined}
+        strokeWidth={strokeWidth}
+        speed={speed}
+      />
+
+      <IconPlatforms
+        name={name}
+        label={label}
+        category={meta.category}
         Icon={Icon}
         color={color || undefined}
         strokeWidth={strokeWidth}

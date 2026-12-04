@@ -19,9 +19,10 @@ files you ask for.
 | Tool | What it does |
 |---|---|
 | **search_icons** | Find icons by visual meaning, object, action, alias, motion mechanic, category or trigger. Returns a short ranked list with a one-line reason each — no source code. |
-| **get_icon** | One icon's metadata, capabilities, npm import and shadcn add URL. Component source only when you pass `includeSource: true`. |
+| **get_icon** | One icon's metadata, capabilities, npm import and shadcn add URL, plus how to use it everywhere: React (toggles with `animate={isOn}`, loaders with `loop`), Vue/Svelte/HTML through `@moticon/web`, mobile apps through `@moticon/lottie` (file and markers) and 3D. Component source only when you pass `includeSource: true`. |
 | **add_icon** | Write an icon's component into the server's workspace — the same file `npx shadcn add` produces. Writes to `<componentsDir>/moticon/<Name>.tsx`, plus a shared `moticon-motion.tsx` helper when the icon needs one. Never overwrites without `overwrite: true`. Reports whether `motion` is installed. |
 | **list_icons** | Page through the whole catalog (name + category), with `limit` and `cursor`. |
+| **list_scenes** | Animated empty, success and error state illustrations from `@moticon/react/scenes`, ranked for a UI state when you pass `query` ("no search results", "payment done"). |
 
 There is also one read-only resource, `moticon://catalog`, with the catalog's
 counts and its category / mechanic / trigger vocabulary.

@@ -1,6 +1,6 @@
 # moticon for Figma
 
-A Figma plugin with every [moticon](https://moticon-web.vercel.app) icon and scene. Search, pick a color, stroke and size, and click to drop the icon into your file as a vector layer. Icons go in at rest; Figma has no motion of its own, so the animation stays in the code.
+A Figma plugin with every [moticon](https://moticon-web.vercel.app) icon and scene. Search, pick a color, stroke and size, then click an icon to add it at the center of the view, or drag it onto the canvas or into a frame. Tick **Component** to add it as a Figma component. Icons you used last show at the top. Icons go in at rest; Figma has no motion of its own, so the animation stays in the code.
 
 Everything is inside the plugin: it works offline and asks for no network access.
 

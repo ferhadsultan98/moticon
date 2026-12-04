@@ -47,10 +47,34 @@ test("initialize returns server info with the package version", async () => {
   assert.match(res.result.serverInfo.version, /^\d+\.\d+\.\d+$/);
 });
 
-test("tools/list returns exactly the four tools", async () => {
+test("tools/list returns exactly the five tools", async () => {
   const out = await rpc([init, inited, { jsonrpc: "2.0", id: 2, method: "tools/list" }]);
   const list = out.find((m) => m.id === 2).result.tools.map((t: any) => t.name).sort();
-  assert.deepEqual(list, ["add_icon", "get_icon", "list_icons", "search_icons"]);
+  assert.deepEqual(list, ["add_icon", "get_icon", "list_icons", "list_scenes", "search_icons"]);
+});
+
+test("get_icon explains how a toggle is used on every platform", async () => {
+  const out = await rpc([
+    init,
+    inited,
+    { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "get_icon", arguments: { name: "MenuToggle" } } },
+  ]);
+  const usage = out.find((m) => m.id === 2).result.structuredContent.usage;
+  assert.equal(usage.kind, "toggle");
+  assert.match(usage.react, /animate=\{isOn\}/);
+  assert.match(usage.webComponent, /<moticon-icon name="MenuToggle" active>/);
+  assert.deepEqual(usage.lottie.markers, ["in", "out"]);
+});
+
+test("list_scenes ranks scenes for a UI state", async () => {
+  const out = await rpc([
+    init,
+    inited,
+    { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "list_scenes", arguments: { query: "no search results" } } },
+  ]);
+  const result = out.find((m) => m.id === 2).result.structuredContent;
+  assert.equal(result.scenes[0].name, "SceneNoResults");
+  assert.match(result.scenes[0].import, /@moticon\/react\/scenes/);
 });
 
 test("read-only tools carry readOnlyHint; add_icon does not", async () => {
