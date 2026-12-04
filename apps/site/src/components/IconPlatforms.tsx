@@ -280,10 +280,11 @@ function Code({ children }: { children: ReactNode }) {
  * matching *-screen.png mask cuts the live screen to the glass, round
  * corners and camera cut-outs included.
  */
-// `base` is the width each screen is laid out at; it is scaled to the glass.
+// `base` is the width each screen is laid out at, in the device's own points
+// (iPhone 18 Pro: 402 pt, Pixel 11 Pro: 410 dp); it is scaled to the glass.
 const DEVICES = {
-  iphone: { w: 372, h: 761, base: 282, screen: [0.05333, 0.025, 0.89333, 0.95] },
-  pixel: { w: 360, h: 760, base: 282, screen: [0.04222, 0.02, 0.91029, 0.96] },
+  iphone: { w: 372, h: 761, base: 402, screen: [0.05333, 0.025, 0.89333, 0.95] },
+  pixel: { w: 360, h: 760, base: 410, screen: [0.04222, 0.02, 0.91029, 0.96] },
   laptop: { w: 727, h: 598, base: 596, screen: [0.09, 0.0228, 0.82, 0.6231] },
   display: { w: 633, h: 488, base: 600, screen: [0.02593, 0.03365, 0.94815, 0.69231] },
 } as const;
@@ -389,8 +390,8 @@ function IosPhone({ ctx }: { ctx: Ctx }) {
     <Device kind="iphone">
       <div className="relative h-full w-full bg-[#f2f2f7] text-black" style={{ fontFamily: IOS_FONT }}>
         {/* status bar */}
-        <div className="flex h-[46px] items-center justify-between px-[30px] pt-[6px]">
-          <span className="w-[54px] text-center text-[15px] font-semibold tracking-[-0.01em]">9:41</span>
+        <div className="flex h-[54px] items-center justify-between px-[38px] pt-[4px]">
+          <span className="w-[60px] text-center text-[17px] font-semibold tracking-[-0.01em]">9:41</span>
           <span className="flex items-center gap-[6px]">
             <SignalBars color={ink} />
             <WifiFan color={ink} />
@@ -401,26 +402,26 @@ function IosPhone({ ctx }: { ctx: Ctx }) {
         {/* toolbar: glass capsule with the icon as an action */}
         <div className="flex h-[48px] items-center justify-end px-4">
           <div className="flex items-center rounded-full border border-white/80 bg-white/75 shadow-[0_2px_10px_rgba(0,0,0,.08)] backdrop-blur-md">
-            <button type="button" className="flex h-[40px] w-[42px] items-center justify-center" aria-label={title} {...press}>
-              {icon(20, "#1c1c1e")}
+            <button type="button" className="flex h-[44px] w-[46px] items-center justify-center" aria-label={title} {...press}>
+              {icon(21, "#1c1c1e")}
             </button>
-            <span className="flex h-[40px] w-[40px] items-center justify-center">
+            <span className="flex h-[44px] w-[44px] items-center justify-center">
               <Dots color="#1c1c1e" />
             </span>
           </div>
         </div>
 
-        <h3 className="truncate px-5 pb-3 text-[32px] font-bold leading-[38px] tracking-[-0.02em]">{app.screen}</h3>
+        <h3 className="truncate px-5 pb-3 text-[34px] font-bold leading-[41px] tracking-[-0.02em]">{app.screen}</h3>
 
         {/* inset grouped list */}
-        <ul className="mx-4 overflow-hidden rounded-[24px] bg-white">
+        <ul className="mx-4 overflow-hidden rounded-[26px] bg-white">
           {app.rows.map(([glyph, label, detail], i) => (
-            <li key={label} className="relative flex h-[50px] items-center gap-3 px-4">
+            <li key={label} className="relative flex h-[52px] items-center gap-3 px-4">
               <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px]" style={{ background: ROW_COLORS[(i + 1) % ROW_COLORS.length] }}>
                 <Glyph name={glyph} size={18} color="#ffffff" stroke={2.2} />
               </span>
-              <span className="max-w-[62%] shrink-0 truncate text-[16px] tracking-[-0.01em]">{label}</span>
-              <span className="min-w-0 flex-1 truncate text-right text-[15px] text-[#8a8a8e]">{detail}</span>
+              <span className="max-w-[62%] shrink-0 truncate text-[17px] tracking-[-0.02em]">{label}</span>
+              <span className="min-w-0 flex-1 truncate text-right text-[17px] text-[#8a8a8e]">{detail}</span>
               <Chevron />
               {i > 0 && <span className="absolute left-[58px] right-0 top-0 h-px scale-y-50 bg-[#c6c6c8]" />}
             </li>
@@ -428,16 +429,16 @@ function IosPhone({ ctx }: { ctx: Ctx }) {
         </ul>
 
         <p className="px-9 pb-1.5 pt-6 text-[13px] text-[#6d6d72]">Quick action</p>
-        <button type="button" className="mx-4 flex h-[52px] w-[calc(100%-2rem)] items-center gap-3 rounded-[24px] bg-white px-4 text-left" {...press}>
+        <button type="button" className="mx-4 flex h-[52px] w-[calc(100%-2rem)] items-center gap-3 rounded-[26px] bg-white px-4 text-left" {...press}>
           <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-[#007aff]">
             {hero(19, "#ffffff", { strokeWidth: 2.2 })}
           </span>
-          <span className="min-w-0 flex-1 truncate text-[16px] tracking-[-0.01em]">{title}</span>
+          <span className="min-w-0 flex-1 truncate text-[17px] tracking-[-0.02em]">{title}</span>
           {toggle ? <IosSwitch on={on} /> : <Chevron />}
         </button>
 
         {/* floating tab bar */}
-        <nav className="absolute inset-x-[14px] bottom-[30px] flex h-[62px] items-center justify-between rounded-full border border-white/80 bg-white/80 px-[5px] shadow-[0_6px_24px_rgba(0,0,0,.12)] backdrop-blur-xl">
+        <nav className="absolute inset-x-[20px] bottom-[28px] flex h-[62px] items-center justify-between rounded-full border border-white/80 bg-white/80 px-[5px] shadow-[0_6px_24px_rgba(0,0,0,.12)] backdrop-blur-xl">
           {app.tabs.map(([glyph, label], i) => (
             <span
               key={label}
@@ -450,7 +451,7 @@ function IosPhone({ ctx }: { ctx: Ctx }) {
             </span>
           ))}
         </nav>
-        <span className="absolute bottom-[8px] left-1/2 h-[5px] w-[112px] -translate-x-1/2 rounded-full bg-black" />
+        <span className="absolute bottom-[8px] left-1/2 h-[5px] w-[134px] -translate-x-1/2 rounded-full bg-black" />
       </div>
     </Device>
   );
@@ -478,7 +479,7 @@ function AndroidPhone({ ctx }: { ctx: Ctx }) {
     <Device kind="pixel">
       <div className={`${roboto.className} relative h-full w-full`} style={{ background: M3.surface, color: M3.onSurface }}>
         {/* status bar */}
-        <div className="flex h-[36px] items-center justify-between px-[22px] pt-[2px] text-[13px] font-medium">
+        <div className="flex h-[44px] items-center justify-between px-[26px] pt-[4px] text-[14px] font-medium">
           <span>9:41</span>
           <span className="flex items-center gap-[5px]">
             <WifiFan color={M3.onSurface} />
