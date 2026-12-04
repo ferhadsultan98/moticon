@@ -136,12 +136,13 @@ export function IconDetail({ name }: { name: string }) {
       </div>
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
-        <section className="card min-w-0 overflow-hidden">
+        {/* The stage grows with the controls beside it, so the card never ends in an empty strip. */}
+        <section className="card flex min-w-0 flex-col overflow-hidden lg:sticky lg:top-24 lg:self-start lg:h-[calc(100vh-7rem)] lg:max-h-[860px]">
           <button
             type="button"
             onClick={replay}
             aria-label={`Replay ${name}`}
-            className={`relative flex min-h-[320px] w-full items-center justify-center sm:min-h-[440px] ${
+            className={`relative flex min-h-[320px] w-full flex-1 items-center justify-center sm:min-h-[440px] ${
               surface === "surface" ? "motion-preview-surface text-foreground" : `preview-grid ${darkStage ? "text-white" : "text-[#0b0e14]"}`
             }`}
             style={stageBg ? { backgroundColor: stageBg } : undefined}
@@ -331,7 +332,7 @@ export function IconDetail({ name }: { name: string }) {
               <>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className="btn btn-primary">
-                    <Icon size={17} speed={speed} /> {label}
+                    <Icon size={17} speed={speed} /> {name.replace(/([a-z0-9])([A-Z])/g, "$1 $2")}
                   </button>
                   <button type="button" className="btn btn-secondary px-3" aria-label={name}>
                     <Icon size={17} speed={speed} />
@@ -363,7 +364,7 @@ export function IconDetail({ name }: { name: string }) {
 
       <IconShowcase
         name={name}
-        label={label}
+        category={meta.category}
         Icon={Icon}
         color={color || undefined}
         strokeWidth={strokeWidth}
@@ -372,7 +373,6 @@ export function IconDetail({ name }: { name: string }) {
 
       <IconPlatforms
         name={name}
-        label={label}
         category={meta.category}
         Icon={Icon}
         color={color || undefined}
