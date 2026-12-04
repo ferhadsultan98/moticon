@@ -18,6 +18,8 @@
     "src/index.ts",
     "src/registry.ts",
     "src/3d.ts",
+    "src/scenes.ts",
+    "src/scenes",
     "src/icons",
     "src/core",
     "src/three"

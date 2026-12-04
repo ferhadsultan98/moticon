@@ -129,6 +129,23 @@ state rather than the pointer: `MenuToggle`, `PlayToggle`, `ThemeToggle`,
 </button>
 ```
 
+## Scenes
+
+Animated illustrations for empty, success and error states, built from the
+icons, in their own entry:
+
+```tsx
+import { SceneEmptyInbox } from "@moticon/react/scenes";
+
+<SceneEmptyInbox size={160} accent="#18c37a" />
+```
+
+`SceneEmptyInbox`, `SceneNoResults`, `SceneSuccess`, `SceneError`,
+`SceneOffline`, `SceneUploading`, `SceneEmptyCart`, `SceneNoNotifications`,
+`SceneEmptyFolder`, `SceneNoMessages`, `SceneSent`, `SceneLocked` and
+`SceneWelcome`. Props: `size`, `color`, `accent`, `autoPlay`,
+`replayOnHover`; a ref gives you `play()`.
+
 ## Loaders and reactions
 
 Loaders (the `Loaders` category: spinners, typing dots, an equalizer, a

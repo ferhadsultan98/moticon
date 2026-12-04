@@ -18,6 +18,7 @@
     "SyncFolder"
   ],
   "deprecated": false,
+  "added": "0.3.0",
   "motion": {
     "trigger": "hover",
     "mechanic": "spin",

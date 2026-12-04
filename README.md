@@ -151,6 +151,19 @@ own, for icons you drive from state:
 Most icons play once and land at rest, even if the pointer leaves halfway;
 arrows, chevrons and toggles lean into a pose while active.
 
+## Scenes
+
+```tsx
+import { SceneEmptyInbox } from "@moticon/react/scenes";
+
+<SceneEmptyInbox size={160} accent="#18c37a" />
+```
+
+Small animated illustrations for empty, success and error states (an empty
+inbox, no results, success, error, offline, uploading, an empty cart and
+more), built from the icons with their own motion. They play when they scroll
+into view and again on hover.
+
 ## Toggles, loaders and reactions
 
 The 30 icons ending in `Toggle` switch between two states and follow your

@@ -43,6 +43,7 @@ const entries = files.map((file) => {
     tags: raw.tags ?? [],
     aliases: raw.aliases ?? [],
     contributors: raw.contributors ?? [],
+    added: raw.added ?? "0.1.0",
     deprecated: raw.deprecated ?? false,
     capabilities: capabilitiesFor(name),
   };
@@ -94,6 +95,8 @@ export interface MoticonIconMeta {
   tags: string[];
   aliases: string[];
   contributors: string[];
+  /** The @moticon/react version that first shipped this icon. */
+  added: string;
   deprecated: boolean;
   capabilities: MoticonIconCapabilities;
 }

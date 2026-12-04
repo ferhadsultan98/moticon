@@ -8,6 +8,7 @@ const COLUMNS = [
     links: [
       { href: "/icons", label: "All icons" },
       { href: "/3d", label: "3D icons" },
+      { href: "/scenes", label: "Scenes" },
       { href: "/playground", label: "Playground" },
       { href: "/examples", label: "Examples" },
     ],

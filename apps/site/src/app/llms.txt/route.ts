@@ -33,6 +33,13 @@ state, not the pointer. Loaders loop without a seam:
 <LoaderCircle animate={isLoading} loop trigger="none" />. Reactions
 (HeartBurst, PartyPopper, BellDot, faces, Hand) play once.
 
+## Scenes (empty, success and error states)
+
+import { SceneEmptyInbox } from "@moticon/react/scenes";
+<SceneEmptyInbox size={160} accent="#18c37a" />
+Animated illustrations built from the icons: SceneEmptyInbox, SceneNoResults,
+SceneSuccess, SceneError, SceneOffline, SceneUploading, SceneEmptyCart and more.
+
 ## 3D icons (need three)
 
 npm install @moticon/react motion three
@@ -61,6 +68,7 @@ Android, Flutter and React Native. Markers: "play" (once icons), "in" and
 
 - Icon catalog: ${SITE_URL}/icons
 - 3D icons: ${SITE_URL}/3d
+- Scenes: ${SITE_URL}/scenes
 - Documentation: ${SITE_URL}/docs
 - npm package: ${NPM_URL}
 - Source: ${REPO_URL}

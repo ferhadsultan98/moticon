@@ -15,6 +15,7 @@
   ],
   "aliases": [],
   "deprecated": false,
+  "added": "0.2.0",
   "motion": {
     "trigger": "hover",
     "mechanic": "blare",

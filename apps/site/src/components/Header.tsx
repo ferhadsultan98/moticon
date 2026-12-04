@@ -13,6 +13,7 @@ import { formatStars } from "@/lib/github/format-stars";
 const NAV = [
   { href: "/icons", label: "Icons" },
   { href: "/3d", label: "3D" },
+  { href: "/scenes", label: "Scenes" },
   { href: "/playground", label: "Playground" },
   { href: "/docs", label: "Docs" },
   { href: "/examples", label: "Examples" },

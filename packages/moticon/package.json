@@ -36,6 +36,11 @@
       "import": "./dist/3d.js",
       "require": "./dist/3d.cjs"
     },
+    "./scenes": {
+      "types": "./dist/scenes.d.ts",
+      "import": "./dist/scenes.js",
+      "require": "./dist/scenes.cjs"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -137,6 +142,17 @@
       "limit": "150 kB"
     },
     {
+      "name": "one scene (tree-shaken)",
+      "path": "dist/scenes.js",
+      "import": "{ SceneSuccess }",
+      "limit": "20 kB",
+      "ignore": [
+        "react",
+        "react-dom",
+        "motion"
+      ]
+    },
+    {
       "name": "3D icon (tree-shaken, three.js excluded)",
       "path": "dist/3d.js",
       "import": "{ Bell }",
@@ -159,6 +175,9 @@
       ],
       "3d": [
         "./dist/3d.d.ts"
+      ],
+      "scenes": [
+        "./dist/scenes.d.ts"
       ]
     }
   },

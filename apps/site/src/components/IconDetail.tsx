@@ -11,6 +11,7 @@ import { useAutoReplay } from "@/components/useAutoReplay";
 import { trackEvent } from "@/lib/analytics";
 import { downloadLottie } from "@/lib/lottie";
 import { IconShowcase } from "@/components/IconShowcase";
+import { DEFAULT_FRAME, IconFrame, frameCode, frameImports, type FrameSettings } from "@/components/IconFrame";
 
 const SURFACES = [
   { value: "surface", label: "Page" },
@@ -30,6 +31,8 @@ export function IconDetail({ name }: { name: string }) {
   const [level, setLevel] = useState(0.6);
   const [copied, setCopied] = useState<string | null>(null);
   const [on, setOn] = useState(false);
+  const [frame, setFrame] = useState<FrameSettings>(DEFAULT_FRAME);
+  const setFrameValue = <K extends keyof FrameSettings>(key: K, value: FrameSettings[K]) => setFrame((f) => ({ ...f, [key]: value }));
   const stage = useRef<MoticonHandle>(null);
   const replay = useAutoReplay(stage, Icon?.motion.mode ?? "once", 2600, `${name}-${speed}`);
 
@@ -41,6 +44,24 @@ export function IconDetail({ name }: { name: string }) {
     () => (meta ? iconMeta.filter((item) => item.mechanic === meta.mechanic && item.name !== name).slice(0, 10) : []),
     [meta, name]
   );
+  // Icons that share the most tags (category words left out): "visually similar" in practice.
+  const similar = useMemo(() => {
+    if (!meta) return [];
+    const own = new Set(meta.tags.filter((t) => !meta.category.toLowerCase().includes(t)));
+    const stem = name.replace(/(Toggle|Off|Plus|Minus|Check|X|Dot|Ring)$/, "");
+    return iconMeta
+      .filter((item) => item.name !== name)
+      .map((item) => ({
+        item,
+        score:
+          item.tags.filter((t) => own.has(t)).length * 2 +
+          (stem.length > 2 && (item.name.startsWith(stem) || name.startsWith(item.name)) ? 3 : 0),
+      }))
+      .filter((r) => r.score >= 2)
+      .sort((a, b) => b.score - a.score || a.item.name.localeCompare(b.item.name))
+      .slice(0, 10)
+      .map((r) => r.item);
+  }, [meta, name]);
 
   if (!meta || !Icon) return null;
 
@@ -51,9 +72,13 @@ export function IconDetail({ name }: { name: string }) {
   const speedProp = speed !== 1 ? ` speed={${speed}}` : "";
   const hasLevels = Boolean(Icon.levels);
   const levelProp = hasLevels ? ` value={${level}}` : "";
-  const importCode = `import { ${name} } from "@moticon/react";`;
+  const importCode = `import { ${[name, ...frameImports(frame).filter((n) => n !== name)].join(", ")} } from "@moticon/react";`;
   const stateProp = toggle ? " animate={isOn}" : "";
-  const jsxCode = `<${name}${stateProp} size={${size}} strokeWidth={${strokeWidth}}${colorProp}${speedProp}${levelProp} />`;
+  const jsxCode = frameCode(
+    frame,
+    size,
+    `<${name}${stateProp} size={${size}} strokeWidth={${strokeWidth}}${colorProp}${speedProp}${levelProp} />`
+  );
   const stageBg = surface === "surface" ? undefined : surface;
   const darkStage = surface === "#0b0e14" || surface === "#0f2a1d";
   const label = meta.mechanic[0].toUpperCase() + meta.mechanic.slice(1);
@@ -120,15 +145,17 @@ export function IconDetail({ name }: { name: string }) {
             }`}
             style={stageBg ? { backgroundColor: stageBg } : undefined}
           >
-            <Icon
-              ref={stage}
-              size={size}
-              strokeWidth={strokeWidth}
-              color={color || undefined}
-              speed={speed}
-              value={hasLevels ? level : undefined}
-              trigger="none"
-            />
+            <IconFrame settings={frame} size={size}>
+              <Icon
+                ref={stage}
+                size={size}
+                strokeWidth={strokeWidth}
+                color={color || undefined}
+                speed={speed}
+                value={hasLevels ? level : undefined}
+                trigger="none"
+              />
+            </IconFrame>
             <span className="absolute bottom-4 left-4 flex items-center gap-1.5 rounded-lg bg-surface/85 px-2.5 py-1 text-xs text-muted backdrop-blur">
               <RefreshCw size={12} trigger="none" /> Click to replay
             </span>
@@ -195,6 +222,82 @@ export function IconDetail({ name }: { name: string }) {
                   </button>
                 )}
               </div>
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-3 text-sm font-semibold">Frame and badge</p>
+            <div className="space-y-3 text-sm">
+              <Choice
+                label="Background"
+                value={frame.shape}
+                options={[
+                  ["none", "None"],
+                  ["circle", "Circle"],
+                  ["rounded", "Rounded"],
+                  ["square", "Square"],
+                ]}
+                onChange={(v) => setFrameValue("shape", v as FrameSettings["shape"])}
+              />
+              {frame.shape !== "none" && (
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    value={frame.background}
+                    onChange={(event) => setFrameValue("background", event.target.value)}
+                    aria-label="Background color"
+                    className="h-9 w-11 cursor-pointer rounded-lg border border-border bg-transparent p-1"
+                  />
+                  <div className="flex-1">
+                    <Range
+                      label="Padding"
+                      value={`${frame.padding}`}
+                      min={0}
+                      max={12}
+                      step={1}
+                      current={frame.padding}
+                      onChange={(v) => setFrameValue("padding", v)}
+                    />
+                  </div>
+                </div>
+              )}
+              <Choice
+                label="Turn"
+                value={String(frame.rotate)}
+                options={[
+                  ["0", "0°"],
+                  ["90", "90°"],
+                  ["180", "180°"],
+                  ["270", "270°"],
+                ]}
+                onChange={(v) => setFrameValue("rotate", Number(v) as FrameSettings["rotate"])}
+              />
+              <div className="flex items-end gap-3">
+                <div className="flex-1">
+                  <Choice
+                    label="Badge"
+                    value={frame.badge}
+                    options={[
+                      ["none", "None"],
+                      ["dot", "Dot"],
+                      ["count", "3"],
+                      ["plus", "+"],
+                      ["check", "✓"],
+                    ]}
+                    onChange={(v) => setFrameValue("badge", v as FrameSettings["badge"])}
+                  />
+                </div>
+                {frame.badge !== "none" && (
+                  <input
+                    type="color"
+                    value={frame.badgeColor}
+                    onChange={(event) => setFrameValue("badgeColor", event.target.value)}
+                    aria-label="Badge color"
+                    className="h-9 w-11 cursor-pointer rounded-lg border border-border bg-transparent p-1"
+                  />
+                )}
+              </div>
+              <p className="text-xs text-muted">Shows in the preview and in the copied code.</p>
             </div>
           </div>
 
@@ -266,6 +369,39 @@ export function IconDetail({ name }: { name: string }) {
         speed={speed}
       />
 
+      <section className="mt-16">
+        <h2 className="font-display mb-5 text-2xl font-bold tracking-[-0.02em]">{name} in other forms</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Link href={`/3d/${name}`} className="card group flex items-center gap-4 p-4 transition-shadow hover:shadow-[var(--shadow)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/3d/${name}.webp`} alt="" width={64} height={64} className="h-16 w-16 shrink-0" />
+            <span>
+              <span className="block font-semibold">3D</span>
+              <span className="mt-0.5 block text-sm text-muted">The same motion as a lit 3D shape.</span>
+            </span>
+          </Link>
+          <Link href="/docs#web" className="card group flex items-center gap-4 p-4 transition-shadow hover:shadow-[var(--shadow)]">
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-surface-raised font-mono text-[11px] text-muted">
+              &lt;/&gt;
+            </span>
+            <span className="min-w-0">
+              <span className="block font-semibold">Vue, Svelte, HTML</span>
+              <code className="mt-0.5 block truncate font-mono text-[12px] text-muted">{`<moticon-icon name="${name}">`}</code>
+            </span>
+          </Link>
+          <Link href="/docs#lottie" className="card group flex items-center gap-4 p-4 transition-shadow hover:shadow-[var(--shadow)]">
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-surface-raised text-foreground">
+              <Icon size={30} strokeWidth={1.75} trigger="auto" />
+            </span>
+            <span>
+              <span className="block font-semibold">iOS, Android, Flutter</span>
+              <span className="mt-0.5 block text-sm text-muted">As a Lottie animation for mobile apps.</span>
+            </span>
+          </Link>
+        </div>
+      </section>
+
+      <Related title="Similar icons" items={similar} />
       <Related title={`More in ${meta.category}`} items={sameCategory} />
       <Related title={`Other icons that ${meta.mechanic}`} items={sameMotion} />
     </main>
@@ -291,6 +427,39 @@ function Related({ title, items }: { title: string; items: IconMeta[] }) {
         })}
       </div>
     </section>
+  );
+}
+
+function Choice({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: [string, string][];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div>
+      <span className="mb-1.5 block text-muted">{label}</span>
+      <div className="flex flex-wrap gap-1 rounded-xl bg-surface-raised p-1" role="group" aria-label={label}>
+        {options.map(([v, text]) => (
+          <button
+            key={v}
+            type="button"
+            onClick={() => onChange(v)}
+            aria-pressed={value === v}
+            className={`flex-1 rounded-lg px-2 py-1 text-xs transition-colors ${
+              value === v ? "bg-surface text-foreground shadow-[var(--shadow)]" : "text-muted hover:text-foreground"
+            }`}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

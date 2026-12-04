@@ -23,6 +23,10 @@
     "deprecated": {
       "type": "boolean"
     },
+    "added": {
+      "type": "string",
+      "description": "The @moticon/react version that first shipped this icon. Absent means 0.1.0."
+    },
     "motion": {
       "type": "object",
       "properties": {

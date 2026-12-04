@@ -29,10 +29,10 @@ const distDir = join(root, "dist");
 const esmDir = join(distDir, ".esm");
 const cjsDir = join(distDir, "cjs");
 
-const ENTRIES = ["index", "registry", "3d"];
-const TREES = ["icons", "core", "three"];
+const ENTRIES = ["index", "registry", "3d", "scenes"];
+const TREES = ["icons", "core", "three", "scenes"];
 /** Entries that hold React components: they need the "use client" directive. */
-const CLIENT_ENTRIES = ["index", "3d"];
+const CLIENT_ENTRIES = ["index", "3d", "scenes"];
 
 function run(cmd) {
   execSync(cmd, { cwd: root, stdio: "inherit" });

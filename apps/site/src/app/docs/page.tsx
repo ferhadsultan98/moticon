@@ -155,6 +155,17 @@ const png = render3DImage(Bell, { size: 1024, color: "#ffb21f" });
 // A binary glTF model, ready to save as bell.glb
 const glb = await export3DModel(Bell, { color: "#ffb21f" });`;
 
+const scenesCode = `import { SceneEmptyInbox } from "@moticon/react/scenes";
+
+export function EmptyInbox() {
+  return (
+    <div className="empty-state">
+      <SceneEmptyInbox size={160} accent="#18c37a" />
+      <p>No messages yet</p>
+    </div>
+  );
+}`;
+
 const lottieInstallCode = `npm install @moticon/lottie`;
 
 const lottieWebCode = `import { DotLottie } from "@lottiefiles/dotlottie-web";
@@ -276,6 +287,7 @@ const GROUPS = [
       { id: "from-code", label: "Playing from code" },
       { id: "toggles", label: "Toggle icons" },
       { id: "loaders", label: "Loaders and reactions" },
+      { id: "scenes", label: "Scenes" },
       { id: "levels", label: "Showing a level" },
       { id: "on-view", label: "Playing on scroll" },
       { id: "styling", label: "Styling" },
@@ -452,6 +464,17 @@ export default function DocsPage() {
               new message.
             </p>
             <CodeBlock code={loaderCode} />
+          </Section>
+
+          <Section id="scenes" title="Scenes">
+            <p>
+              Scenes are small illustrations for empty, success and error states, built from moticon icons that keep their own
+              motion: an empty inbox, no results, a success, an error, offline, uploading and more. They play when they scroll
+              into view and again on hover, and take a <Code>size</Code>, a <Code>color</Code> and an <Code>accent</Code>. A ref
+              gives you <Code>play()</Code>. All of them are on the{" "}
+              <Link href="/scenes" className="text-foreground underline underline-offset-4">Scenes page</Link>.
+            </p>
+            <CodeBlock code={scenesCode} />
           </Section>
 
           <Section id="levels" title="Showing a level">

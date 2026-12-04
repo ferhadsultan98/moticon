@@ -3,7 +3,10 @@
 "@moticon/mcp": minor
 ---
 
-72 new icons, 415 in total, flat and in 3D.
+72 new icons, 415 in total, flat and in 3D, and scenes.
+
+- `@moticon/react/scenes`: 13 animated illustrations for empty, success and error states (`SceneEmptyInbox`, `SceneNoResults`, `SceneSuccess`, `SceneError`, `SceneOffline`, `SceneUploading`, `SceneEmptyCart`, `SceneNoNotifications`, `SceneEmptyFolder`, `SceneNoMessages`, `SceneSent`, `SceneLocked`, `SceneWelcome`), built from the icons with their own motion. `createScene` builds your own.
+- The registry has `added`: the version that first shipped each icon.
 
 - 30 toggle icons switch between two states and follow your state instead of the pointer: `MenuToggle`, `PlayToggle`, `EyeToggle`, `VolumeToggle`, `MicToggle`, `BellToggle`, `ThemeToggle`, `LockToggle`, `CopyToggle`, `HeartToggle`, `StarToggle`, `BookmarkToggle`, `PlusToggle`, `ChevronToggle`, `CheckboxToggle`, `WifiToggle`, `VideoToggle`, `CameraToggle`, `PinToggle`, `CloudToggle`, `LightbulbToggle`, `ThumbsUpToggle`, `SidebarToggle`, `FullscreenToggle`, `FolderToggle`, `CircleCheckToggle`, `PlusMinusToggle`, `SearchToggle`, `ViewToggle` and `LinkToggle`. Use `<MenuToggle animate={open} />`; their default `trigger` is `"none"`.
 - 17 loaders that repeat without a seam: `LoaderCircle`, `LoaderPinwheel`, `CircleDashed`, `Ellipsis`, `EllipsisVertical`, `AudioLines`, `AudioWaveform`, `Radar`, `RadioTower`, `CircleDot`, `RotateCw`, `RotateCcw`, `FolderSync`, `CloudUpload`, `CloudDownload`, `HardDriveUpload`, `HardDriveDownload`.

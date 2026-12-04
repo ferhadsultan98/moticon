@@ -16,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${SITE_URL}/icons`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${SITE_URL}/3d`, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${SITE_URL}/scenes`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE_URL}/docs`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE_URL}/examples`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE_URL}/playground`, changeFrequency: "monthly", priority: 0.6 },
