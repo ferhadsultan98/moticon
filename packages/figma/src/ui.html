@@ -1,0 +1,140 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  :root {
+    --bg: var(--figma-color-bg, #ffffff);
+    --fg: var(--figma-color-text, #0b0e14);
+    --muted: var(--figma-color-text-secondary, #6b7280);
+    --border: var(--figma-color-border, #e5e7eb);
+    --raised: var(--figma-color-bg-secondary, #f3f4f6);
+    --accent: var(--figma-color-bg-brand, #0d99ff);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 12px/1.4 Inter, system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+  header { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 10px 10px 8px; border-bottom: 1px solid var(--border); }
+  input[type="search"] { width: 100%; height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg); font: inherit; }
+  .row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .tabs { display: flex; gap: 2px; padding: 2px; background: var(--raised); border-radius: 6px; }
+  .tabs button { border: 0; background: transparent; color: var(--muted); padding: 4px 8px; border-radius: 4px; font: inherit; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: var(--bg); color: var(--fg); }
+  select, input[type="color"] { height: 26px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--fg); font: inherit; }
+  input[type="color"] { width: 30px; padding: 1px; }
+  label { color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  input[type="range"] { width: 70px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 2px; padding: 8px; }
+  .scenes { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border: 0; border-radius: 6px; background: transparent; color: var(--fg); cursor: pointer; font: inherit; }
+  .tile:hover, .tile:focus-visible { background: var(--raised); outline: none; }
+  .tile span { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: var(--muted); }
+  .tile svg { display: block; }
+  .count { margin-left: auto; color: var(--muted); }
+  .empty { padding: 40px 16px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <input id="q" type="search" placeholder="Search icons" autofocus />
+  <div class="row">
+    <div class="tabs" role="group" aria-label="What to add">
+      <button id="tab-icons" aria-pressed="true">Icons</button>
+      <button id="tab-scenes" aria-pressed="false">Scenes</button>
+    </div>
+    <select id="cat" aria-label="Category"></select>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="row">
+    <label>Color <input id="color" type="color" value="#0b0e14" /></label>
+    <label>Stroke <input id="stroke" type="range" min="1" max="3" step="0.25" value="2" /></label>
+    <label>Size
+      <select id="size">
+        <option>16</option><option>20</option><option selected>24</option><option>32</option><option>48</option><option>64</option><option>120</option>
+      </select>
+    </label>
+  </div>
+</header>
+<main id="grid" class="grid"></main>
+<script>
+  const DATA = /*__DATA__*/ null;
+  const $ = (id) => document.getElementById(id);
+  let tab = "icons";
+
+  const cats = ["All", ...new Set(DATA.icons.map((i) => i.category))].sort((a, b) => (a === "All" ? -1 : b === "All" ? 1 : a.localeCompare(b)));
+  $("cat").innerHTML = cats.map((c) => `<option>${c}</option>`).join("");
+
+  function iconSvg(icon, { color, stroke, size }) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${icon.body.replaceAll("currentColor", color)}</svg>`;
+  }
+
+  /** A scene at rest: backdrop, ground shadow and its icons placed on the 120 × 120 stage. */
+  function sceneSvg(scene, { color, stroke, size, accent }) {
+    const byName = Object.fromEntries(DATA.icons.map((i) => [i.name, i]));
+    const layers = scene.layers
+      .map((l) => {
+        const icon = byName[l.icon];
+        if (!icon) return "";
+        const c = l.tone === "accent" ? accent : color;
+        const s = l.size / 24;
+        const sw = (l.strokeWidth ?? (l.size > 40 ? 1.5 : stroke)) ;
+        return `<g transform="translate(${l.x - l.size / 2} ${l.y - l.size / 2}) scale(${s})" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" opacity="${l.tone === "muted" ? 0.4 : 1}">${icon.body.replaceAll("currentColor", c)}</g>`;
+      })
+      .join("");
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 120 120"><circle cx="60" cy="58" r="44" fill="${accent}" opacity="0.12"/><ellipse cx="60" cy="104" rx="30" ry="4" fill="${color}" opacity="0.08"/>${layers}</svg>`;
+  }
+
+  function settings() {
+    return { color: $("color").value, stroke: Number($("stroke").value), size: Number($("size").value), accent: "#18c37a" };
+  }
+
+  function matches(item, q) {
+    if (!q) return true;
+    const words = q.toLowerCase().split(/\s+/);
+    const hay = [item.name.toLowerCase(), ...(item.tags || [])].join(" ");
+    return words.every((w) => hay.includes(w));
+  }
+
+  function render() {
+    const q = $("q").value.trim();
+    const cat = $("cat").value;
+    const s = settings();
+    const grid = $("grid");
+    grid.className = tab === "scenes" ? "grid scenes" : "grid";
+    $("cat").style.display = tab === "icons" ? "" : "none";
+    const list =
+      tab === "icons"
+        ? DATA.icons.filter((i) => (cat === "All" || i.category === cat) && matches(i, q))
+        : DATA.scenes.filter((sc) => matches(sc, q));
+    $("count").textContent = `${list.length}`;
+    if (!list.length) {
+      grid.innerHTML = `<p class="empty">Nothing matches “${q.replace(/</g, "&lt;")}”.</p>`;
+      return;
+    }
+    grid.innerHTML = list
+      .map((item) => {
+        const preview =
+          tab === "icons"
+            ? iconSvg(item, { ...s, size: 24 })
+            : sceneSvg(item, { ...s, size: 72 });
+        return `<button class="tile" data-name="${item.name}" title="${item.name}">${preview}<span>${item.label || item.name}</span></button>`;
+      })
+      .join("");
+  }
+
+  $("grid").addEventListener("click", (e) => {
+    const tile = e.target.closest(".tile");
+    if (!tile) return;
+    const name = tile.dataset.name;
+    const s = settings();
+    const item = tab === "icons" ? DATA.icons.find((i) => i.name === name) : DATA.scenes.find((sc) => sc.name === name);
+    const svg = tab === "icons" ? iconSvg(item, s) : sceneSvg(item, { ...s, size: Math.max(s.size, 120) });
+    parent.postMessage({ pluginMessage: { type: "insert", items: [{ name, svg, size: tab === "icons" ? s.size : Math.max(s.size, 120) }] } }, "*");
+  });
+
+  for (const id of ["q", "cat", "color", "stroke", "size"]) $(id).addEventListener("input", render);
+  $("tab-icons").onclick = () => { tab = "icons"; $("tab-icons").setAttribute("aria-pressed", "true"); $("tab-scenes").setAttribute("aria-pressed", "false"); $("q").placeholder = "Search icons"; render(); };
+  $("tab-scenes").onclick = () => { tab = "scenes"; $("tab-scenes").setAttribute("aria-pressed", "true"); $("tab-icons").setAttribute("aria-pressed", "false"); $("q").placeholder = "Search scenes"; render(); };
+  render();
+</script>
+</body>
+</html>

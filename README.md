@@ -363,6 +363,9 @@ packages/lottie      @moticon/lottie. Every icon converted to Lottie JSON
 packages/web         @moticon/web. The <moticon-icon> custom element: the
                      same nodes and motion, played with Web Animations.
 
+packages/figma       The Figma plugin (not on npm): every icon and scene,
+                     dropped into a file as vectors. See its README.
+
 apps/site            The showcase site — live at moticon-web.vercel.app.
                      Imports icons and metadata directly from @moticon/react.
                      Also generates the shadcn registry served at /r/*.
@@ -398,6 +401,7 @@ npm run build:cli      # build only packages/cli
 npm run build:mcp      # build only packages/mcp
 npm run build:lottie   # rebuild the Lottie files from packages/moticon/dist
 npm run build:web      # build the <moticon-icon> custom element
+npm run build:figma    # build the Figma plugin into packages/figma/dist
 npm run test:lottie    # check every Lottie file
 npm run build:site     # build only apps/site
 

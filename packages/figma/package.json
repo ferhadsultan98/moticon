@@ -1,0 +1,15 @@
+{
+  "name": "@moticon/figma",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The moticon Figma plugin: search every icon and scene and drop it into a file as a vector, in your color, stroke and size.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "prebuild": "npm run build --workspace=@moticon/react",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "@moticon/react": "^0.2.0"
+  }
+}

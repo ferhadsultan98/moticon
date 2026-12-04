@@ -15,6 +15,7 @@
     "build:mcp": "npm run build --workspace=@moticon/mcp",
     "build:lottie": "npm run build --workspace=@moticon/lottie --ignore-scripts",
     "build:web": "npm run build --workspace=@moticon/web --ignore-scripts",
+    "build:figma": "npm run build --workspace=@moticon/figma --ignore-scripts",
     "build:cli": "npm run build --workspace=moticon",
     "build:site": "npm run build --workspace=moticon-site",
     "build:packages": "npm run build --workspace=@moticon/react && npm run build:lottie && npm run build:web && npm run build --workspace=@moticon/mcp",
